@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+pydantic[email]
+python-jose[cryptography]
+bcrypt
+python-dotenv
+python-multipart
+numpy
+pywebpush
+cryptography
+faker
+# Опционально — для семантических embeddings (~500MB модель):
+# sentence-transformers
