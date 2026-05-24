@@ -14,10 +14,16 @@ from modules.media.router import router as media_router
 from modules.comments.router import (
     router as comments_router,
     post_comments_router,
+    reel_comments_router,
 )
 from modules.likes.router import (
     post_likes_router,
     comment_likes_router,
+)
+from modules.reactions.router import (
+    post_reactions as post_reactions_router,
+    reel_reactions as reel_reactions_router,
+    story_reactions as story_reactions_router,
 )
 from modules.hashtags.router import router as hashtags_router
 from modules.feed.router import router as feed_router
@@ -82,8 +88,12 @@ app.include_router(user_posts_router)
 app.include_router(media_router)
 app.include_router(comments_router)
 app.include_router(post_comments_router)
+app.include_router(reel_comments_router)
 app.include_router(post_likes_router)
 app.include_router(comment_likes_router)
+app.include_router(post_reactions_router)
+app.include_router(reel_reactions_router)
+app.include_router(story_reactions_router)
 app.include_router(hashtags_router)
 app.include_router(feed_router)
 app.include_router(notifications_router)

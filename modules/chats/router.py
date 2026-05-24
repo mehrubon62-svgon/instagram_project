@@ -25,6 +25,8 @@ from modules.chats.schemas import (
     ReactionToggle,
     ReactionEntry,
     ReactionsList,
+    SharedPostPreview,
+    SharedReelPreview,
 )
 from modules.chats.crud import (
     are_mutual_followers,
@@ -65,6 +67,27 @@ router = APIRouter(prefix="/chats", tags=["Chats"])
 # ===== helpers =====
 
 def _serialize_message(msg) -> MessageOut:
+    shared_post = None
+    if msg.shared_post is not None:
+        sp = msg.shared_post
+        cover = sp.media[0].url if sp.media else None
+        shared_post = SharedPostPreview(
+            id=sp.id,
+            author=sp.author,
+            caption=sp.caption,
+            cover_url=cover,
+        )
+    shared_reel = None
+    if msg.shared_reel is not None:
+        sr = msg.shared_reel
+        shared_reel = SharedReelPreview(
+            id=sr.id,
+            user=sr.user,
+            caption=sr.caption,
+            video_url=sr.video_url,
+            cover_url=sr.cover_url,
+        )
+
     return MessageOut(
         id=msg.id,
         chat_id=msg.chat_id,
@@ -79,6 +102,8 @@ def _serialize_message(msg) -> MessageOut:
         is_read=msg.is_read,
         is_deleted=msg.is_deleted,
         created_at=msg.created_at,
+        shared_post=shared_post,
+        shared_reel=shared_reel,
     )
 
 
@@ -557,3 +582,137 @@ def get_reactions(
     rows = list_reactions(db, message_id)
     items = [ReactionEntry(emoji=r.emoji, user=u) for r, u in rows]
     return ReactionsList(items=items, total=len(items))
+
+
+
+# ===== Share post / reel to chats =====
+
+from pydantic import BaseModel as _BM
+
+
+class ShareTargets(_BM):
+    chat_ids: list[int] = []
+    user_ids: list[int] = []  # если direct ещё не открыт — откроем
+    text: str | None = None  # сопроводительная подпись
+
+
+class ShareResult(_BM):
+    sent: list[int]  # chat_ids в которые ушло
+
+
+async def _do_share(
+    db: Session,
+    sender: User,
+    targets: ShareTargets,
+    *,
+    post_id: int | None = None,
+    reel_id: int | None = None,
+) -> ShareResult:
+    from modules.chats.crud import (
+        get_or_create_direct_chat,
+        get_chat,
+        is_chat_participant,
+        list_participant_ids,
+        are_mutual_followers,
+    )
+
+    sent: list[int] = []
+    chats: list[tuple[int, "any"]] = []
+
+    # Резолвим чаты по id
+    for cid in targets.chat_ids:
+        chat = get_chat(db, cid)
+        if chat and is_chat_participant(chat, sender.id):
+            chats.append((cid, chat))
+
+    # Резолвим юзеров — открываем direct если нет
+    for uid in targets.user_ids:
+        if uid == sender.id:
+            continue
+        if not are_mutual_followers(db, sender.id, uid):
+            continue
+        chat = get_or_create_direct_chat(db, sender.id, uid)
+        chats.append((chat.id, chat))
+
+    for chat_id, chat in chats:
+        msg = create_message(
+            db,
+            chat=chat,
+            sender_id=sender.id,
+            text=targets.text,
+            content_type=(
+                MessageContentType.post if post_id else MessageContentType.reel
+            ),
+            shared_post_id=post_id,
+            shared_reel_id=reel_id,
+        )
+        # Перезагрузим shared_* для preview
+        from sqlalchemy.orm import selectinload
+        from models import Message as _M, Post as _P, Media as _Med
+
+        msg = (
+            db.query(_M)
+            .options(
+                selectinload(_M.sender),
+                selectinload(_M.shared_post).selectinload(_P.author),
+                selectinload(_M.shared_post).selectinload(_P.media),
+                selectinload(_M.shared_reel),
+            )
+            .filter(_M.id == msg.id)
+            .first()
+        )
+
+        notif = create_notification(
+            db,
+            recipient_id=(
+                # для direct — собеседнику; для группы — пропустим, лишнее
+                next(
+                    (pid for pid in list_participant_ids(chat) if pid != sender.id),
+                    None,
+                )
+                if chat.type.value == "direct"
+                else None
+            ),
+            actor_id=sender.id,
+            type=NotificationType.message,
+            target_id=chat.id,
+            target_type="chat",
+        ) if chat.type.value == "direct" else None
+
+        payload = _serialize_message(msg).model_dump(mode="json")
+        await _broadcast_message(chat, payload, exclude_user_id=sender.id)
+        await push_chat_updated(sender.id, chat.id)
+        if notif:
+            await push_notification_for(db, notif)
+
+        sent.append(chat_id)
+
+    return ShareResult(sent=sent)
+
+
+@router.post("/share/post/{post_id}", response_model=ShareResult)
+async def share_post_to_chats(
+    post_id: int,
+    targets: ShareTargets,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from modules.posts.crud import get_post
+    p = get_post(db, post_id)
+    if not p or p.is_archived or p.is_draft:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return await _do_share(db, current_user, targets, post_id=post_id)
+
+
+@router.post("/share/reel/{reel_id}", response_model=ShareResult)
+async def share_reel_to_chats(
+    reel_id: int,
+    targets: ShareTargets,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from modules.reels.crud import get_reel
+    r = get_reel(db, reel_id)
+    if not r:
+        raise HTTPException(status_code=404, detail="Reel not found")
+    return await _do_share(db, current_user, targets, reel_id=reel_id)

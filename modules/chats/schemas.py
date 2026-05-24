@@ -5,6 +5,21 @@ from models import MessageContentType, ChatType, ChatRole
 from modules.users.schemas import UserPublic
 
 
+class SharedPostPreview(BaseModel):
+    id: int
+    author: UserPublic
+    caption: str | None = None
+    cover_url: str | None = None
+
+
+class SharedReelPreview(BaseModel):
+    id: int
+    user: UserPublic
+    caption: str | None = None
+    video_url: str
+    cover_url: str | None = None
+
+
 class MessageCreate(BaseModel):
     text: str | None = Field(default=None, max_length=4000)
     media_url: str | None = None
@@ -29,6 +44,8 @@ class MessageOut(BaseModel):
     is_read: bool
     is_deleted: bool
     created_at: datetime
+    shared_post: SharedPostPreview | None = None
+    shared_reel: SharedReelPreview | None = None
 
     class Config:
         from_attributes = True

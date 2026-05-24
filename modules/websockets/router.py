@@ -56,6 +56,25 @@ def _serialize_user(user) -> dict:
 
 
 def _serialize_message(msg) -> dict:
+    shared_post = None
+    if msg.shared_post is not None:
+        sp = msg.shared_post
+        shared_post = {
+            "id": sp.id,
+            "author": _serialize_user(sp.author),
+            "caption": sp.caption,
+            "cover_url": sp.media[0].url if sp.media else None,
+        }
+    shared_reel = None
+    if msg.shared_reel is not None:
+        sr = msg.shared_reel
+        shared_reel = {
+            "id": sr.id,
+            "user": _serialize_user(sr.user),
+            "caption": sr.caption,
+            "video_url": sr.video_url,
+            "cover_url": sr.cover_url,
+        }
     return {
         "id": msg.id,
         "chat_id": msg.chat_id,
@@ -70,6 +89,8 @@ def _serialize_message(msg) -> dict:
         "is_read": msg.is_read,
         "is_deleted": msg.is_deleted,
         "created_at": msg.created_at.isoformat(),
+        "shared_post": shared_post,
+        "shared_reel": shared_reel,
     }
 
 

@@ -60,6 +60,8 @@ class MessageContentType(str, enum.Enum):
     video = "video"
     voice = "voice"
     file = "file"
+    post = "post"
+    reel = "reel"
 
 
 class StoryAudience(str, enum.Enum):
@@ -266,13 +268,15 @@ class Comment(Base):
     __tablename__ = "comments"
 
     id = Column(Integer, primary_key=True, index=True)
-    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"), nullable=False, index=True)
+    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"), nullable=True, index=True)
+    reel_id = Column(Integer, ForeignKey("reels.id", ondelete="CASCADE"), nullable=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     parent_id = Column(Integer, ForeignKey("comments.id", ondelete="CASCADE"), nullable=True, index=True)
     text = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     post = relationship("Post", back_populates="comments")
+    reel = relationship("Reel", foreign_keys=[reel_id])
     author = relationship("User", back_populates="comments")
     replies = relationship(
         "Comment",
@@ -405,6 +409,10 @@ class Message(Base):
     file_size = Column(Integer, nullable=True)
     voice_duration = Column(Integer, nullable=True)  # секунды
 
+    # Share-to-chat: при content_type='post'/'reel' — ссылка на источник
+    shared_post_id = Column(Integer, ForeignKey("posts.id", ondelete="SET NULL"), nullable=True, index=True)
+    shared_reel_id = Column(Integer, ForeignKey("reels.id", ondelete="SET NULL"), nullable=True, index=True)
+
     reply_to_id = Column(Integer, ForeignKey("messages.id", ondelete="SET NULL"), nullable=True)
 
     is_read = Column(Boolean, default=False, nullable=False, index=True)
@@ -415,6 +423,8 @@ class Message(Base):
     chat = relationship("Chat", back_populates="messages")
     sender = relationship("User", foreign_keys=[sender_id])
     reply_to = relationship("Message", remote_side=[id])
+    shared_post = relationship("Post", foreign_keys=[shared_post_id])
+    shared_reel = relationship("Reel", foreign_keys=[shared_reel_id])
 
 
 
@@ -677,3 +687,31 @@ class PushSubscription(Base):
     user_agent = Column(String(500), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     last_used_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+
+# ===== Content reactions (post / reel) =====
+
+class ContentReactionType(str, enum.Enum):
+    post = "post"
+    reel = "reel"
+    story = "story"
+
+
+class ContentReaction(Base):
+    """Эмодзи-реакция на пост или рилс. Один юзер — одна реакция за объект."""
+
+    __tablename__ = "content_reactions"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "target_id", "target_type", name="uq_content_reaction"
+        ),
+        Index("ix_content_reactions_target", "target_type", "target_id"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    target_id = Column(Integer, nullable=False)
+    target_type = Column(SQLEnum(ContentReactionType), nullable=False)
+    emoji = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

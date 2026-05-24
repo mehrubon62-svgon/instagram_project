@@ -100,7 +100,22 @@ export interface StoryGroup {
   has_unviewed: boolean;
 }
 
-export type MessageContentType = "text" | "image" | "video" | "voice" | "file";
+export type MessageContentType = "text" | "image" | "video" | "voice" | "file" | "post" | "reel";
+
+export interface SharedPostPreview {
+  id: number;
+  author: User;
+  caption: string | null;
+  cover_url: string | null;
+}
+
+export interface SharedReelPreview {
+  id: number;
+  user: User;
+  caption: string | null;
+  video_url: string;
+  cover_url: string | null;
+}
 
 export interface Message {
   id: number;
@@ -116,6 +131,8 @@ export interface Message {
   is_read: boolean;
   is_deleted: boolean;
   created_at: string;
+  shared_post?: SharedPostPreview | null;
+  shared_reel?: SharedReelPreview | null;
 }
 
 export type ChatType = "direct" | "group";

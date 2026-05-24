@@ -1,10 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Heart, MessageCircle, Send, Pause, Play, ArrowLeft, Volume2, VolumeX } from "lucide-react";
-import { getReels, likeReel, viewReel } from "@/api/reels";
-import type { Reel } from "@/types";
+import {
+  Heart,
+  MessageCircle,
+  Send,
+  Pause,
+  Play,
+  ArrowLeft,
+  Volume2,
+  VolumeX,
+  SmilePlus,
+} from "lucide-react";
+import { addReelComment, getReelComments, getReels, likeReel, viewReel } from "@/api/reels";
+import { getReelReactions, reactToReel } from "@/api/reactions";
+import type { Reel, Comment } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
-import { formatCount, getMediaUrl } from "@/utils/format";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { ShareSheet } from "@/components/shared/ShareSheet";
+import { ReactionPicker } from "@/components/shared/ReactionPicker";
+import { formatCount, formatDate, getMediaUrl } from "@/utils/format";
+import { toast } from "@/store/toastStore";
+import { apiErrorMessage } from "@/api/client";
 
 export default function ReelsPage() {
   const nav = useNavigate();
@@ -17,13 +33,10 @@ export default function ReelsPage() {
     getReels(0, 20).then((d) => setItems(d.items)).catch(() => setItems([]));
   }, []);
 
-  // Управление воспроизведением через IntersectionObserver
   useEffect(() => {
     if (!items || items.length === 0 || !containerRef.current) return;
-
     const cards = containerRef.current.querySelectorAll<HTMLDivElement>("[data-reel-id]");
     if (!cards.length) return;
-
     const obs = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -32,11 +45,7 @@ export default function ReelsPage() {
           if (!v) continue;
           const id = Number(card.dataset.reelId);
           if (e.isIntersecting && e.intersectionRatio >= 0.6) {
-            // Активный — играем
-            v.play().catch(() => {
-              // Если autoplay запрещён, оставим паузу. Пользователь нажмёт.
-            });
-            // count view один раз
+            v.play().catch(() => {});
             if (!viewedRef.current.has(id)) {
               viewedRef.current.add(id);
               viewReel(id).catch(() => {});
@@ -47,12 +56,8 @@ export default function ReelsPage() {
           }
         }
       },
-      {
-        root: containerRef.current,
-        threshold: [0.0, 0.6, 1.0],
-      }
+      { root: containerRef.current, threshold: [0.0, 0.6, 1.0] }
     );
-
     cards.forEach((c) => obs.observe(c));
     return () => obs.disconnect();
   }, [items]);
@@ -81,7 +86,6 @@ export default function ReelsPage() {
   return (
     <div className="fixed inset-0 z-30 flex justify-center bg-black">
       <div className="relative w-full max-w-app h-full bg-black overflow-hidden">
-        {/* Header overlay */}
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center px-3 pt-3 pb-2 bg-gradient-to-b from-black/60 to-transparent">
           <button onClick={() => nav("/feed")} className="p-1 text-white">
             <ArrowLeft className="w-5 h-5" />
@@ -90,7 +94,6 @@ export default function ReelsPage() {
           <button
             onClick={() => setMuted((m) => !m)}
             className="ml-auto p-2 text-white rounded-full bg-white/10"
-            aria-label={muted ? "Unmute" : "Mute"}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -117,6 +120,15 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
   const [likes, setLikes] = useState(reel.likes_count);
   const [progress, setProgress] = useState(0);
 
+  // Reactions state
+  const [myEmoji, setMyEmoji] = useState<string | null>(null);
+  const [byEmoji, setByEmoji] = useState<Record<string, number>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Sheets
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
@@ -132,6 +144,13 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
     v.addEventListener("timeupdate", onTime);
     return () => v.removeEventListener("timeupdate", onTime);
   }, []);
+
+  useEffect(() => {
+    getReelReactions(reel.id).then((r) => {
+      setMyEmoji(r.my_emoji);
+      setByEmoji(r.by_emoji);
+    }).catch(() => {});
+  }, [reel.id]);
 
   function togglePlay() {
     const v = videoRef.current;
@@ -158,6 +177,17 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
     }
   }
 
+  async function onReact(emoji: string) {
+    try {
+      const r = await reactToReel(reel.id, emoji);
+      setMyEmoji(r.my_emoji);
+      setByEmoji(r.by_emoji);
+      setPickerOpen(false);
+    } catch (e) {
+      toast(apiErrorMessage(e), "error");
+    }
+  }
+
   return (
     <div
       data-reel-id={reel.id}
@@ -177,34 +207,61 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
         className="absolute inset-0 w-full h-full object-cover"
       />
 
-      {/* Play overlay при паузе */}
       {paused && (
-        <button
-          onClick={togglePlay}
-          className="absolute inset-0 flex items-center justify-center"
-        >
+        <button onClick={togglePlay} className="absolute inset-0 flex items-center justify-center">
           <div className="bg-black/40 rounded-full p-4">
             <Play className="w-10 h-10 text-white" />
           </div>
         </button>
       )}
 
-      {/* Прогресс */}
       <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/20">
         <div className="h-full bg-white" style={{ width: `${progress}%` }} />
       </div>
 
-      {/* Right actions */}
       <div className="absolute right-2 bottom-24 flex flex-col gap-4 items-center text-white">
         <button onClick={onLike} className="flex flex-col items-center active:scale-90 transition-transform">
           <Heart className={`w-7 h-7 ${liked ? "fill-danger text-danger" : ""}`} />
           <span className="text-xs">{formatCount(likes)}</span>
         </button>
-        <button className="flex flex-col items-center">
+        <button
+          onClick={() => setCommentsOpen(true)}
+          className="flex flex-col items-center active:scale-90 transition-transform"
+        >
           <MessageCircle className="w-7 h-7" />
           <span className="text-xs">{formatCount(reel.comments_count)}</span>
         </button>
-        <button className="flex flex-col items-center">
+
+        <div className="relative flex flex-col items-center">
+          <button
+            onClick={() => setPickerOpen((v) => !v)}
+            className="active:scale-90 transition-transform"
+          >
+            {myEmoji ? (
+              <span className="text-2xl leading-7">{myEmoji}</span>
+            ) : (
+              <SmilePlus className="w-7 h-7" />
+            )}
+          </button>
+          {Object.keys(byEmoji).length > 0 && (
+            <span className="text-xs">
+              {Object.values(byEmoji).reduce((a, b) => a + b, 0)}
+            </span>
+          )}
+          {pickerOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setPickerOpen(false)} />
+              <div className="absolute right-0 bottom-full mb-2 z-50 bg-surface border border-border rounded-full shadow-lg flex gap-1 px-2 py-1.5">
+                <ReactionPicker current={myEmoji} inline onPick={onReact} />
+              </div>
+            </>
+          )}
+        </div>
+
+        <button
+          onClick={() => setShareOpen(true)}
+          className="flex flex-col items-center active:scale-90 transition-transform"
+        >
           <Send className="w-7 h-7" />
         </button>
         <button onClick={togglePlay} className="flex flex-col items-center">
@@ -212,7 +269,6 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
         </button>
       </div>
 
-      {/* Bottom info */}
       <div className="absolute left-3 right-16 bottom-6 text-white">
         <Link to={`/profile/${reel.user.id}`} className="flex items-center gap-2 mb-1">
           <Avatar src={reel.user.avatar_url} name={reel.user.username} size="sm" />
@@ -227,6 +283,86 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
           </div>
         )}
       </div>
+
+      <ReelCommentsSheet
+        reelId={reel.id}
+        open={commentsOpen}
+        onClose={() => setCommentsOpen(false)}
+      />
+      <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} reelId={reel.id} />
     </div>
+  );
+}
+
+function ReelCommentsSheet({
+  reelId,
+  open,
+  onClose,
+}: {
+  reelId: number;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [items, setItems] = useState<Comment[] | null>(null);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setItems(null);
+    getReelComments(reelId).then((d) => setItems(d.items)).catch(() => setItems([]));
+  }, [open, reelId]);
+
+  async function send() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    try {
+      const c = await addReelComment(reelId, text.trim());
+      setItems((prev) => [c, ...(prev || [])]);
+      setText("");
+    } catch (e) {
+      toast(apiErrorMessage(e), "error");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <BottomSheet open={open} onClose={onClose} title="Comments">
+      <div className="max-h-[60vh] overflow-y-auto px-3 py-2">
+        {items === null && <div className="text-muted text-sm py-4">Loading…</div>}
+        {items && items.length === 0 && (
+          <div className="text-muted text-sm text-center py-6">No comments yet</div>
+        )}
+        {items?.map((c) => (
+          <div key={c.id} className="flex gap-3 py-2">
+            <Avatar src={c.author.avatar_url} name={c.author.username} size="sm" />
+            <div className="flex-1 min-w-0">
+              <div className="text-sm">
+                <span className="font-semibold mr-1.5">{c.author.username}</span>
+                {c.text}
+              </div>
+              <div className="text-xs text-muted mt-0.5">{formatDate(c.created_at)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-border p-2 flex gap-2 items-center">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+          placeholder="Add a comment…"
+          className="flex-1 h-10 px-3 rounded-lg bg-card border border-border outline-none text-sm"
+        />
+        <button
+          onClick={send}
+          disabled={!text.trim() || sending}
+          className="h-10 px-3 text-accent disabled:text-muted"
+        >
+          <Send className="w-5 h-5" />
+        </button>
+      </div>
+    </BottomSheet>
   );
 }

@@ -198,9 +198,15 @@ def list_user_chats(db: Session, user_id: int, limit: int = 50, offset: int = 0)
 
 
 def last_message(db: Session, chat_id: int) -> Message | None:
+    from models import Post, Reel
     return (
         db.query(Message)
-        .options(selectinload(Message.sender))
+        .options(
+            selectinload(Message.sender),
+            selectinload(Message.shared_post).selectinload(Post.author),
+            selectinload(Message.shared_post).selectinload(Post.media),
+            selectinload(Message.shared_reel).selectinload(Reel.user),
+        )
         .filter(Message.chat_id == chat_id, Message.is_deleted.is_(False))
         .order_by(Message.created_at.desc())
         .first()
@@ -240,6 +246,8 @@ def create_message(
     file_name: str | None = None,
     file_size: int | None = None,
     voice_duration: int | None = None,
+    shared_post_id: int | None = None,
+    shared_reel_id: int | None = None,
 ) -> Message:
     msg = Message(
         chat_id=chat.id,
@@ -251,6 +259,8 @@ def create_message(
         file_name=file_name,
         file_size=file_size,
         voice_duration=voice_duration,
+        shared_post_id=shared_post_id,
+        shared_reel_id=shared_reel_id,
     )
     db.add(msg)
     chat.last_message_at = datetime.now(timezone.utc)
@@ -261,9 +271,15 @@ def create_message(
 
 
 def get_message(db: Session, message_id: int) -> Message | None:
+    from models import Post, Reel
     return (
         db.query(Message)
-        .options(selectinload(Message.sender))
+        .options(
+            selectinload(Message.sender),
+            selectinload(Message.shared_post).selectinload(Post.author),
+            selectinload(Message.shared_post).selectinload(Post.media),
+            selectinload(Message.shared_reel).selectinload(Reel.user),
+        )
         .filter(Message.id == message_id)
         .first()
     )
@@ -272,9 +288,16 @@ def get_message(db: Session, message_id: int) -> Message | None:
 def list_messages(
     db: Session, chat_id: int, limit: int = 50, before_id: int | None = None
 ):
+    from models import Post, Reel
+
     q = (
         db.query(Message)
-        .options(selectinload(Message.sender))
+        .options(
+            selectinload(Message.sender),
+            selectinload(Message.shared_post).selectinload(Post.author),
+            selectinload(Message.shared_post).selectinload(Post.media),
+            selectinload(Message.shared_reel).selectinload(Reel.user),
+        )
         .filter(Message.chat_id == chat_id, Message.is_deleted.is_(False))
     )
     if before_id is not None:

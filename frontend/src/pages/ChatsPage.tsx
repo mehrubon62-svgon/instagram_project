@@ -71,6 +71,10 @@ export default function ChatsPage() {
               ? "🎙 Voice"
               : c.last_message?.content_type === "file"
               ? "📎 File"
+              : c.last_message?.content_type === "post"
+              ? "🖼 Shared a post"
+              : c.last_message?.content_type === "reel"
+              ? "▶ Shared a reel"
               : "");
           return (
             <Link

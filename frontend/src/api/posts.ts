@@ -99,3 +99,41 @@ export async function likedComment(commentId: number) {
 export async function deleteComment(id: number) {
   await api.delete(`/comments/${id}`);
 }
+
+
+export async function getUserReposts(userId: number, skip = 0, limit = 30) {
+  return (
+    await api.get<{ items: import("@/types").Post[]; total: number }>(
+      `/users/${userId}/reposts`,
+      { params: { offset: skip, limit } }
+    )
+  ).data;
+}
+
+export async function updatePost(
+  id: number,
+  body: {
+    caption?: string;
+    location?: string;
+    comments_disabled?: boolean;
+    hide_likes?: boolean;
+  }
+) {
+  return (await api.put<import("@/types").Post>(`/posts/${id}`, body)).data;
+}
+
+export async function editComment(commentId: number, text: string) {
+  return (
+    await api.put<import("@/types").Comment>(`/comments/${commentId}`, { text })
+  ).data;
+}
+
+export async function deleteCommentApi(commentId: number) {
+  await api.delete(`/comments/${commentId}`);
+}
+
+export async function likeCommentApi(commentId: number) {
+  return (await api.post<{ likes_count: number; is_liked: boolean }>(
+    `/comments/${commentId}/like`
+  )).data;
+}

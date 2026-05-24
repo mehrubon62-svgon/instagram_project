@@ -250,6 +250,63 @@ export default function ChatPage() {
                     "Message deleted"
                   ) : (
                     <>
+                      {m.shared_post && (
+                        <a
+                          href={`/posts/${m.shared_post.id}`}
+                          className="block mb-1 rounded-lg overflow-hidden border border-white/10"
+                        >
+                          {m.shared_post.cover_url && (
+                            <img
+                              src={getMediaUrl(m.shared_post.cover_url)}
+                              alt=""
+                              className="w-full max-w-[220px] aspect-square object-cover"
+                            />
+                          )}
+                          <div className="px-2 py-1.5 bg-black/30">
+                            <div className="text-[11px] opacity-80">
+                              @{m.shared_post.author.username}
+                            </div>
+                            {m.shared_post.caption && (
+                              <div className="text-xs line-clamp-2">
+                                {m.shared_post.caption}
+                              </div>
+                            )}
+                          </div>
+                        </a>
+                      )}
+                      {m.shared_reel && (
+                        <a
+                          href={`/reels`}
+                          className="block mb-1 rounded-lg overflow-hidden border border-white/10 relative"
+                        >
+                          {m.shared_reel.cover_url ? (
+                            <img
+                              src={getMediaUrl(m.shared_reel.cover_url)}
+                              alt=""
+                              className="w-full max-w-[220px] aspect-[9/16] object-cover"
+                            />
+                          ) : (
+                            <video
+                              src={getMediaUrl(m.shared_reel.video_url)}
+                              muted
+                              className="w-full max-w-[220px] aspect-[9/16] object-cover"
+                            />
+                          )}
+                          <div className="absolute top-1 right-1 bg-black/60 rounded px-1.5 py-0.5 text-[10px]">
+                            ▶ Reel
+                          </div>
+                          <div className="px-2 py-1.5 bg-black/30">
+                            <div className="text-[11px] opacity-80">
+                              @{m.shared_reel.user.username}
+                            </div>
+                            {m.shared_reel.caption && (
+                              <div className="text-xs line-clamp-1">
+                                {m.shared_reel.caption}
+                              </div>
+                            )}
+                          </div>
+                        </a>
+                      )}
                       {m.content_type === "image" && m.media_url && (
                         <img
                           src={getMediaUrl(m.media_url)}

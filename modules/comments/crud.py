@@ -93,3 +93,47 @@ def is_comment_liked(db: Session, user_id: int, comment_id: int) -> bool:
         .first()
         is not None
     )
+
+
+
+# ===== Reel comments =====
+
+def create_reel_comment(
+    db: Session,
+    user_id: int,
+    reel_id: int,
+    text: str,
+    parent_id: int | None = None,
+) -> Comment:
+    from models import Reel
+
+    c = Comment(
+        reel_id=reel_id,
+        user_id=user_id,
+        text=text,
+        parent_id=parent_id,
+    )
+    db.add(c)
+    db.commit()
+    db.refresh(c)
+    return c
+
+
+def list_reel_comments(db: Session, reel_id: int, limit: int = 50, offset: int = 0):
+    q = (
+        db.query(Comment)
+        .options(selectinload(Comment.author))
+        .filter(Comment.reel_id == reel_id, Comment.parent_id.is_(None))
+        .order_by(Comment.created_at.desc())
+    )
+    total = q.count()
+    items = q.offset(offset).limit(limit).all()
+    return items, total
+
+
+
+def update_comment_text(db: Session, comment: Comment, new_text: str) -> Comment:
+    comment.text = new_text
+    db.commit()
+    db.refresh(comment)
+    return comment

@@ -131,7 +131,7 @@ def remove_comment(
     if not comment:
         raise HTTPException(status_code=404, detail="Comment not found")
 
-    post = get_post(db, comment.post_id)
+    post = get_post(db, comment.post_id) if comment.post_id else None
     is_owner = comment.user_id == current_user.id
     is_post_author = post and post.user_id == current_user.id
     if not (is_owner or is_post_author or current_user.role.value == "admin"):
@@ -139,3 +139,90 @@ def remove_comment(
 
     delete_comment(db, comment)
     return {"detail": "Comment deleted"}
+
+
+@router.put("/{comment_id}", response_model=CommentOut)
+def edit_comment(
+    comment_id: int,
+    data: CommentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from modules.comments.crud import update_comment_text
+
+    comment = get_comment(db, comment_id)
+    if not comment:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    if comment.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your comment")
+    update_comment_text(db, comment, data.text)
+    return _serialize(db, comment, current_user.id)
+
+
+
+# Reel comments router
+reel_comments_router = APIRouter(prefix="/reels/{reel_id}/comments", tags=["Comments"])
+
+
+@reel_comments_router.post("", response_model=CommentOut, status_code=201)
+async def add_reel_comment(
+    reel_id: int,
+    data: CommentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from modules.reels.crud import get_reel
+    from modules.comments.crud import create_reel_comment
+
+    reel = get_reel(db, reel_id)
+    if not reel:
+        raise HTTPException(status_code=404, detail="Reel not found")
+
+    if data.parent_id is not None:
+        parent = get_comment(db, data.parent_id)
+        if not parent or parent.reel_id != reel_id:
+            raise HTTPException(status_code=400, detail="Invalid parent comment")
+
+    comment = create_reel_comment(
+        db,
+        user_id=current_user.id,
+        reel_id=reel_id,
+        text=data.text,
+        parent_id=data.parent_id,
+    )
+
+    process_mentions(db, data.text, "comment", comment.id, current_user.id)
+
+    if reel.user_id != current_user.id:
+        notif = create_notification(
+            db,
+            recipient_id=reel.user_id,
+            actor_id=current_user.id,
+            type=NotificationType.comment,
+            target_id=reel.id,
+            target_type="reel",
+        )
+        await push_notification_for(db, notif)
+
+    return _serialize(db, comment, current_user.id)
+
+
+@reel_comments_router.get("", response_model=CommentList)
+def list_for_reel(
+    reel_id: int,
+    limit: int = Query(50, le=100),
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from modules.reels.crud import get_reel
+    from modules.comments.crud import list_reel_comments
+
+    reel = get_reel(db, reel_id)
+    if not reel:
+        raise HTTPException(status_code=404, detail="Reel not found")
+    items, total = list_reel_comments(db, reel_id, limit, offset)
+    return CommentList(
+        items=[_serialize(db, c, current_user.id) for c in items],
+        total=total,
+    )

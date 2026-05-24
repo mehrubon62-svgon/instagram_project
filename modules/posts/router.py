@@ -404,3 +404,48 @@ def memories(
         items=[_serialize_post(db, p, current_user.id) for p in items],
         total=len(items),
     )
+
+
+
+@user_posts_router.get("/reposts", response_model=PostList)
+def list_user_reposts(
+    user_id: int,
+    limit: int = Query(20, le=50),
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Репосты конкретного юзера."""
+    from sqlalchemy.orm import selectinload
+    from models import PostHashtag as _PH
+
+    user = get_user_by_id(db, user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.is_private and user.id != current_user.id:
+        f = get_follow(db, current_user.id, user.id)
+        if not (f and f.status == FollowStatus.accepted):
+            return PostList(items=[], total=0)
+
+    q = (
+        db.query(Post)
+        .options(
+            selectinload(Post.author),
+            selectinload(Post.media),
+            selectinload(Post.hashtags).selectinload(_PH.hashtag),
+        )
+        .filter(
+            Post.user_id == user_id,
+            Post.is_repost.is_(True),
+            Post.is_archived.is_(False),
+            Post.is_draft.is_(False),
+        )
+        .order_by(Post.created_at.desc())
+    )
+    total = q.count()
+    items = q.offset(offset).limit(limit).all()
+    return PostList(
+        items=[_serialize_post(db, p, current_user.id) for p in items],
+        total=total,
+    )
