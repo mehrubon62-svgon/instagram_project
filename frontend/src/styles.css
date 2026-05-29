@@ -25,3 +25,38 @@ button { -webkit-tap-highlight-color: transparent; }
 /* Snap for reels-like feeds */
 .snap-y-mandatory { scroll-snap-type: y mandatory; }
 .snap-start { scroll-snap-align: start; }
+
+/* Shimmer skeleton — instagram-like sweep */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.08) 40%,
+    rgba(255, 255, 255, 0.04) 80%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Smooth page transitions */
+.page-fade {
+  animation: fadeIn 0.18s ease-out;
+}
+
+/* Image lazy fade-in */
+img.media-fade {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+img.media-fade.loaded {
+  opacity: 1;
+}
+
+/* Reduce motion — respect user preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,17 +1,15 @@
 import { Link } from "react-router-dom";
-import { Bookmark, Heart, MessageCircle, MoreHorizontal, Send, SmilePlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from "lucide-react";
+import { useRef, useState } from "react";
 import type { Post } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { MediaSlider } from "@/components/ui/MediaSlider";
 import { formatCount, formatDate } from "@/utils/format";
 import { toggleLike, toggleSave } from "@/api/posts";
-import { getPostReactions, reactToPost } from "@/api/reactions";
 import { toast } from "@/store/toastStore";
 import { apiErrorMessage } from "@/api/client";
 import { PostMenu } from "./PostMenu";
 import { ShareSheet } from "./ShareSheet";
-import { ReactionPicker } from "./ReactionPicker";
 
 interface Props {
   post: Post;
@@ -50,20 +48,18 @@ export function PostCard({ post, onChanged, onDeleted }: Props) {
   const [menu, setMenu] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
-  const [myEmoji, setMyEmoji] = useState<string | null>(null);
-  const [byEmoji, setByEmoji] = useState<Record<string, number>>({});
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // animations
+  const [likePulseKey, setLikePulseKey] = useState(0);
+  const [savePulseKey, setSavePulseKey] = useState(0);
+  const [doubleTapKey, setDoubleTapKey] = useState(0);
+  const lastTapRef = useRef<number>(0);
 
-  useEffect(() => {
-    getPostReactions(post.id).then((r) => {
-      setMyEmoji(r.my_emoji);
-      setByEmoji(r.by_emoji);
-    }).catch(() => {});
-  }, [post.id]);
-
-  async function onLike() {
-    setLiked((v) => !v);
-    setLikes((n) => n + (liked ? -1 : 1));
+  async function doLike(forceLike?: boolean) {
+    const newLiked = forceLike ?? !liked;
+    if (newLiked === liked && forceLike === undefined) return;
+    setLiked(newLiked);
+    setLikes((n) => n + (newLiked ? 1 : -1));
+    setLikePulseKey((k) => k + 1);
     try {
       const r = await toggleLike(post.id);
       setLiked(r.is_liked);
@@ -75,19 +71,25 @@ export function PostCard({ post, onChanged, onDeleted }: Props) {
     }
   }
 
-  async function onReact(emoji: string) {
-    try {
-      const r = await reactToPost(post.id, emoji);
-      setMyEmoji(r.my_emoji);
-      setByEmoji(r.by_emoji);
-      setPickerOpen(false);
-    } catch (e) {
-      toast(apiErrorMessage(e), "error");
+  function onMediaTap() {
+    const now = Date.now();
+    if (now - lastTapRef.current < 280) {
+      // double-tap
+      setDoubleTapKey((k) => k + 1);
+      if (!liked) doLike(true);
+      else {
+        // already liked — just play the animation, don't unlike
+        setDoubleTapKey((k) => k + 1);
+      }
+      lastTapRef.current = 0;
+    } else {
+      lastTapRef.current = now;
     }
   }
 
   async function onSave() {
     setSaved((v) => !v);
+    setSavePulseKey((k) => k + 1);
     try {
       const r = await toggleSave(post.id);
       setSaved(r.is_saved);
@@ -97,10 +99,8 @@ export function PostCard({ post, onChanged, onDeleted }: Props) {
     }
   }
 
-  const totalReactions = Object.values(byEmoji).reduce((a, b) => a + b, 0);
-
   return (
-    <article className="border-b border-border pb-3">
+    <article className="border-b border-border pb-3 page-fade">
       <header className="flex items-center gap-3 px-3 py-2.5">
         <Link to={`/profile/${post.author.id}`}>
           <Avatar src={post.author.avatar_url} name={post.author.username} size="sm" />
@@ -113,7 +113,10 @@ export function PostCard({ post, onChanged, onDeleted }: Props) {
           </div>
           {post.location && <div className="text-[11px] text-muted">{post.location}</div>}
         </Link>
-        <button onClick={() => setMenu(true)} className="p-1 text-muted">
+        <button
+          onClick={() => setMenu(true)}
+          className="p-1 text-muted active:scale-90 transition-transform duration-150"
+        >
           <MoreHorizontal className="w-5 h-5" />
         </button>
       </header>
@@ -122,68 +125,55 @@ export function PostCard({ post, onChanged, onDeleted }: Props) {
         <div className="px-3 pb-2 text-xs text-muted">↻ Reposted</div>
       )}
 
-      <MediaSlider media={post.media} />
+      <div onClick={onMediaTap} className="relative select-none">
+        <MediaSlider media={post.media} />
+        {/* Heart double-tap overlay */}
+        {doubleTapKey > 0 && (
+          <Heart
+            key={doubleTapKey}
+            className="pointer-events-none absolute top-1/2 left-1/2 w-24 h-24 fill-danger text-danger drop-shadow-lg animate-double-tap"
+          />
+        )}
+      </div>
 
       <div className="flex items-center gap-1 px-3 pt-2">
-        <button onClick={onLike} className="p-1 active:scale-90 transition-transform">
-          <Heart className={`w-6 h-6 ${liked ? "fill-danger text-danger" : "text-text"}`} />
+        <button
+          onClick={() => doLike()}
+          className="p-1 active:scale-90 transition-transform duration-150"
+        >
+          <Heart
+            key={`like-${likePulseKey}`}
+            className={`w-6 h-6 transition-colors ${
+              liked ? "fill-danger text-danger animate-like-pop" : "text-text"
+            }`}
+          />
         </button>
-        <Link to={`/posts/${post.id}`} className="p-1">
+        <Link to={`/posts/${post.id}`} className="p-1 active:scale-90 transition-transform duration-150">
           <MessageCircle className="w-6 h-6" />
         </Link>
         <button
-          onClick={() => setPickerOpen((v) => !v)}
-          className="p-1 active:scale-90 transition-transform relative"
-        >
-          {myEmoji ? (
-            <span className="text-xl leading-6">{myEmoji}</span>
-          ) : (
-            <SmilePlus className="w-6 h-6" />
-          )}
-          {pickerOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setPickerOpen(false)} />
-              <div className="absolute bottom-full mb-1 left-0 z-50 bg-surface border border-border rounded-full shadow-lg flex gap-1 px-2 py-1.5 animate-fade-up">
-                <ReactionPicker
-                  current={myEmoji}
-                  inline
-                  onPick={onReact}
-                />
-              </div>
-            </>
-          )}
-        </button>
-        <button
           onClick={() => setShareOpen(true)}
-          className="p-1 active:scale-90 transition-transform"
+          className="p-1 active:scale-90 transition-transform duration-150"
           aria-label="Share"
         >
           <Send className="w-6 h-6" />
         </button>
-        <button onClick={onSave} className="p-1 ml-auto active:scale-90 transition-transform">
-          <Bookmark className={`w-6 h-6 ${saved ? "fill-text" : ""}`} />
+        <button
+          onClick={onSave}
+          className="p-1 ml-auto active:scale-90 transition-transform duration-150"
+        >
+          <Bookmark
+            key={`save-${savePulseKey}`}
+            className={`w-6 h-6 transition-colors ${
+              saved ? "fill-text animate-bump" : ""
+            }`}
+          />
         </button>
       </div>
 
       {!post.hide_likes && (
         <div className="px-3 pt-1 text-sm font-semibold">
           {formatCount(likes)} {likes === 1 ? "like" : "likes"}
-        </div>
-      )}
-
-      {totalReactions > 0 && (
-        <div className="px-3 pt-1 flex items-center gap-2 flex-wrap">
-          {Object.entries(byEmoji).map(([e, c]) => (
-            <button
-              key={e}
-              onClick={() => onReact(e)}
-              className={`text-xs rounded-full px-2 py-0.5 border ${
-                myEmoji === e ? "border-accent bg-accent/10" : "border-border bg-card"
-              }`}
-            >
-              {e} {c}
-            </button>
-          ))}
         </div>
       )}
 

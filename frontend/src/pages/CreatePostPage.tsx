@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ImagePlus, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ImagePlus, X, Film, Sparkles, Image as ImageIcon } from "lucide-react";
 import { AppLayout } from "@/components/shared/AppLayout";
 import { Button } from "@/components/ui/Button";
 import { uploadPostMultipart } from "@/api/posts";
@@ -58,6 +58,28 @@ export default function CreatePostPage() {
           {loading ? "Posting…" : "Share"}
         </button>
       </header>
+
+      {/* Quick-switch type */}
+      <div className="flex gap-2 px-3 pt-3">
+        <div className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-accent text-white text-sm font-medium">
+          <ImageIcon className="w-4 h-4" />
+          Post
+        </div>
+        <Link
+          to="/reels/create"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-card border border-border text-sm text-muted active:bg-bg"
+        >
+          <Film className="w-4 h-4" />
+          Reel
+        </Link>
+        <Link
+          to="/stories/create"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-card border border-border text-sm text-muted active:bg-bg"
+        >
+          <Sparkles className="w-4 h-4" />
+          Story
+        </Link>
+      </div>
 
       <input
         ref={inputRef}

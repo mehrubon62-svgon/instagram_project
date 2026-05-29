@@ -1,4 +1,4 @@
-/* Service Worker — принимает Web Push и кликает по нотификации. */
+/* Service Worker — receives Web Push and handles notification clicks. */
 /* eslint-disable no-restricted-globals */
 
 self.addEventListener("install", (event) => {

@@ -1,7 +1,7 @@
 """Alembic environment.
 
-Подтягиваем DATABASE_URL и метадату из проекта, чтобы миграции автогенерились
-по реальным моделям, а не по тому, что прописано в alembic.ini.
+Pulls DATABASE_URL and metadata from the project so migrations are auto-generated
+against the real models rather than whatever is hardcoded in alembic.ini.
 """
 from logging.config import fileConfig
 import sys
@@ -11,7 +11,7 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
-# Чтобы импортить config.py и models.py из корня проекта
+# Make config.py and models.py importable from the project root
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -20,7 +20,7 @@ from models import Base  # noqa: E402
 
 config = context.config
 
-# Подменяем sqlalchemy.url из alembic.ini на реальный из .env / config
+# Replace sqlalchemy.url from alembic.ini with the real one from .env / config
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 if config.config_file_name is not None:
@@ -36,7 +36,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        render_as_batch=True,  # критично для SQLite, чтобы ALTER работал
+        render_as_batch=True,  # required for SQLite so ALTER works
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -53,7 +53,7 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            render_as_batch=True,  # SQLite-friendly ALTER через batch
+            render_as_batch=True,  # SQLite-friendly ALTER via batch mode
             compare_type=True,
             compare_server_default=True,
         )

@@ -1,4 +1,4 @@
-"""wave2: group chats — миграция Chat в multi-participant и backfill direct'ов
+"""wave2: group chats — migrate Chat to multi-participant and backfill direct chats
 
 Revision ID: 7fd95ca46284
 Revises: 5a1374101d88
@@ -17,7 +17,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # 1) Создаём таблицу chat_participants
+    # 1) Create the chat_participants table
     op.create_table(
         "chat_participants",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -42,7 +42,7 @@ def upgrade() -> None:
         batch_op.create_index("ix_chat_participants_id", ["id"], unique=False)
         batch_op.create_index("ix_chat_participants_user_id", ["user_id"], unique=False)
 
-    # 2) Добавляем новые колонки в chats с server_default
+    # 2) Add the new columns to chats with server_default
     with op.batch_alter_table("chats", schema=None) as batch_op:
         batch_op.add_column(
             sa.Column(
@@ -57,7 +57,7 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("owner_id", sa.Integer(), nullable=True))
         batch_op.create_index("ix_chats_type", ["type"], unique=False)
 
-    # 3) Бэкфилл: для каждого старого чата создать двух участников
+    # 3) Backfill: for each old chat, create the two participants
     bind = op.get_bind()
     rows = bind.execute(
         sa.text("SELECT id, user_a_id, user_b_id FROM chats")
@@ -80,7 +80,7 @@ def upgrade() -> None:
             {"cid": chat_id, "uid": ub},
         )
 
-    # 4) Удаляем старые колонки и связанное
+    # 4) Drop the legacy columns and related constraints
     with op.batch_alter_table("chats", schema=None) as batch_op:
         batch_op.drop_index("ix_chats_user_a_id")
         batch_op.drop_index("ix_chats_user_b_id")
@@ -91,7 +91,7 @@ def upgrade() -> None:
             "fk_chats_owner", "users", ["owner_id"], ["id"], ondelete="SET NULL"
         )
 
-    # 5) Снимаем server_default — это техническая мера для бэкфилла, в модели его нет
+    # 5) Drop server_default — it was only needed for the backfill, the model has none
     with op.batch_alter_table("chats", schema=None) as batch_op:
         batch_op.alter_column("type", server_default=None, existing_nullable=False,
                               existing_type=sa.Enum("direct", "group", name="chattype"))

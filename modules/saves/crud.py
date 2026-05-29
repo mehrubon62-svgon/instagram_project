@@ -51,7 +51,7 @@ def count_collection_saves(db: Session, coll_id: int) -> int:
 def toggle_save(
     db: Session, user_id: int, post_id: int, collection_id: int | None = None
 ) -> bool:
-    """Возвращает True, если пост добавлен в сохранённое; False, если убран."""
+    """Returns True if the post was added to saves; False if it was removed."""
     existing = (
         db.query(Save)
         .filter(Save.user_id == user_id, Save.post_id == post_id)

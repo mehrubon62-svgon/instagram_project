@@ -1,6 +1,6 @@
-"""Хелперы для отправки типизированных WS-сообщений.
+"""Helpers for sending typed WebSocket messages.
 
-Формат события:
+Event format:
 {
     "event": "<event_name>",
     "data": {...}
@@ -91,7 +91,7 @@ async def push_follow_accepted(recipient_id: int, user: dict) -> None:
 
 
 
-# ---- Convenience: загрузить actor и запушить нотификацию ----
+# ---- Convenience: load actor and push a notification ----
 
 PUSH_TITLES = {
     "like": "{actor} liked your post",
@@ -120,7 +120,7 @@ def _push_url_for(notif) -> str:
 
 
 async def push_notification_for(db, notif) -> None:
-    """Подгружает actor из БД и шлёт notification:new получателю + web push."""
+    """Loads the actor from the DB and sends notification:new to the recipient + a web push."""
     if notif is None:
         return
     from models import User
@@ -132,10 +132,10 @@ async def push_notification_for(db, notif) -> None:
         return
 
     payload = serialize_notification(notif, actor)
-    # WebSocket — мгновенный live-апдейт
+    # WebSocket — instant live update
     await push_notification(notif.recipient_id, payload)
 
-    # Web Push — для случаев когда вкладка закрыта
+    # Web Push — covers the case when the tab is closed
     title_template = PUSH_TITLES.get(notif.type.value, "New activity")
     title = title_template.format(actor=actor.username)
     push_payload = {
@@ -148,5 +148,5 @@ async def push_notification_for(db, notif) -> None:
     try:
         await send_web_push(notif.recipient_id, push_payload)
     except Exception:
-        # web push не критичен — не валим основной поток
+        # web push isn't critical — don't break the main flow
         pass

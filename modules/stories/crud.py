@@ -70,7 +70,7 @@ def list_user_active_stories(db: Session, user_id: int) -> list[Story]:
 
 
 def feed_stories(db: Session, current_user_id: int) -> list[tuple[User, list[Story]]]:
-    """Сторис автора + всех accepted-подписок, сгруппированные по пользователю."""
+    """Author's stories + every accepted-following user's, grouped by author."""
     following_ids = [
         f.following_id
         for f in db.query(Follow.following_id)
@@ -106,7 +106,7 @@ def delete_story(db: Session, story: Story) -> None:
 
 
 def add_story_view(db: Session, story_id: int, user_id: int) -> bool:
-    """Возвращает True, если просмотр добавлен впервые."""
+    """Returns True if the view was recorded for the first time."""
     existing = (
         db.query(StoryView)
         .filter(StoryView.story_id == story_id, StoryView.user_id == user_id)

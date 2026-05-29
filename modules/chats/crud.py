@@ -16,7 +16,7 @@ from models import (
 )
 
 
-# ---- Mutual follow (для direct-чатов) ----
+# ---- Mutual follow (used for direct chats) ----
 
 def are_mutual_followers(db: Session, user_a: int, user_b: int) -> bool:
     if user_a == user_b:
@@ -47,7 +47,7 @@ def are_mutual_followers(db: Session, user_a: int, user_b: int) -> bool:
 # ---- Direct chats ----
 
 def get_direct_chat(db: Session, user_a: int, user_b: int) -> Chat | None:
-    """Найти существующий direct-чат между двумя юзерами."""
+    """Find the existing direct chat between two users."""
     return (
         db.query(Chat)
         .join(ChatParticipant, ChatParticipant.chat_id == Chat.id)
@@ -308,7 +308,7 @@ def list_messages(
 
 
 def mark_chat_read(db: Session, chat_id: int, user_id: int) -> list[int]:
-    """Помечает входящие как прочитанные для конкретного юзера. Возвращает их ID."""
+    """Mark incoming messages as read for a specific user. Returns their IDs."""
     p = get_participant(db, chat_id, user_id)
     if not p:
         return []

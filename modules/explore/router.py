@@ -10,7 +10,7 @@ from modules.hashtags.schemas import HashtagOut
 from modules.hashtags.crud import search_hashtags
 from modules.posts.schemas import PostList
 from modules.posts.router import _serialize_post
-from modules.posts.crud import HASHTAG_RE  # для безопасного fallback
+from modules.posts.crud import HASHTAG_RE  # for safe fallback
 from sqlalchemy.orm import selectinload
 from models import Post, PostHashtag
 
@@ -41,7 +41,7 @@ def trending_posts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Тренды: публичные посты, сортированные по числу лайков (упрощённо — по дате)."""
+    """Trending: public posts, sorted by like count (currently simplified to date)."""
     q = (
         db.query(Post)
         .options(

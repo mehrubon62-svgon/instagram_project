@@ -60,7 +60,7 @@ async def react_post(
         db, current_user.id, ContentReactionType.post, post_id, data.emoji
     )
 
-    # Уведомление автору, только если новая реакция и автор не я
+    # Notify the author only if the reaction is new and the author isn't me
     if new and post.user_id != current_user.id and (not prev or prev.emoji != new.emoji):
         notif = create_notification(
             db,
@@ -157,7 +157,7 @@ async def react_story(
         db, current_user.id, ContentReactionType.story, story_id, data.emoji
     )
 
-    # Уведомление автору, если не я и реакция новая
+    # Notify the author if the reaction is new and the author isn't me
     if new and story.user_id != current_user.id and (not prev or prev.emoji != new.emoji):
         notif = create_notification(
             db,

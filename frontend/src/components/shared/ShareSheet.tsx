@@ -109,7 +109,7 @@ export function ShareSheet({ open, onClose, postId, reelId }: Props) {
 
       <div className="max-h-[55vh] overflow-y-auto">
         {q.trim() ? (
-          // search results — людей добавляем в user_ids
+          // search results — people get added as user_ids
           search.length === 0 ? (
             <div className="p-6 text-center text-muted text-sm">No users found</div>
           ) : (

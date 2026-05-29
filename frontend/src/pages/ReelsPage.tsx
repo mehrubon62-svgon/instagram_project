@@ -10,6 +10,7 @@ import {
   Volume2,
   VolumeX,
   SmilePlus,
+  Plus,
 } from "lucide-react";
 import { addReelComment, getReelComments, getReels, likeReel, viewReel } from "@/api/reels";
 import { getReelReactions, reactToReel } from "@/api/reactions";
@@ -91,9 +92,16 @@ export default function ReelsPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <span className="ml-2 text-white font-semibold">Reels</span>
+          <Link
+            to="/reels/create"
+            className="ml-auto p-2 text-white rounded-full bg-white/10"
+            aria-label="Create reel"
+          >
+            <Plus className="w-4 h-4" />
+          </Link>
           <button
             onClick={() => setMuted((m) => !m)}
-            className="ml-auto p-2 text-white rounded-full bg-white/10"
+            className="ml-2 p-2 text-white rounded-full bg-white/10"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -119,6 +127,10 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
   const [liked, setLiked] = useState(reel.is_liked);
   const [likes, setLikes] = useState(reel.likes_count);
   const [progress, setProgress] = useState(0);
+
+  const [likePulseKey, setLikePulseKey] = useState(0);
+  const [doubleTapKey, setDoubleTapKey] = useState(0);
+  const lastTapRef = useRef<number>(0);
 
   // Reactions state
   const [myEmoji, setMyEmoji] = useState<string | null>(null);
@@ -164,9 +176,23 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
     }
   }
 
+  function onVideoTap() {
+    const now = Date.now();
+    if (now - lastTapRef.current < 280) {
+      // double-tap → like
+      setDoubleTapKey((k) => k + 1);
+      if (!liked) onLike();
+      lastTapRef.current = 0;
+    } else {
+      lastTapRef.current = now;
+      togglePlay();
+    }
+  }
+
   async function onLike() {
     setLiked((x) => !x);
     setLikes((n) => n + (liked ? -1 : 1));
+    setLikePulseKey((k) => k + 1);
     try {
       const r = await likeReel(reel.id);
       setLiked(r.is_liked);
@@ -203,9 +229,17 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
         playsInline
         preload="metadata"
         controls={false}
-        onClick={togglePlay}
+        onClick={onVideoTap}
         className="absolute inset-0 w-full h-full object-cover"
       />
+
+      {/* Double-tap heart */}
+      {doubleTapKey > 0 && (
+        <Heart
+          key={doubleTapKey}
+          className="pointer-events-none absolute top-1/2 left-1/2 w-28 h-28 fill-danger text-danger drop-shadow-2xl animate-double-tap"
+        />
+      )}
 
       {paused && (
         <button onClick={togglePlay} className="absolute inset-0 flex items-center justify-center">
@@ -220,8 +254,13 @@ function ReelItem({ reel, muted }: { reel: Reel; muted: boolean }) {
       </div>
 
       <div className="absolute right-2 bottom-24 flex flex-col gap-4 items-center text-white">
-        <button onClick={onLike} className="flex flex-col items-center active:scale-90 transition-transform">
-          <Heart className={`w-7 h-7 ${liked ? "fill-danger text-danger" : ""}`} />
+        <button onClick={onLike} className="flex flex-col items-center active:scale-90 transition-transform duration-150">
+          <Heart
+            key={`like-${likePulseKey}`}
+            className={`w-7 h-7 transition-colors ${
+              liked ? "fill-danger text-danger animate-like-pop" : ""
+            }`}
+          />
           <span className="text-xs">{formatCount(likes)}</span>
         </button>
         <button

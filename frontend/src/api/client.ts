@@ -1,7 +1,21 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 
-export const API_URL =
-  (import.meta.env.VITE_API_URL as string) || "http://127.0.0.1:8000";
+/**
+ * Resolve API URL.
+ * - If VITE_API_URL is set in env — use it.
+ * - Otherwise take the frontend's current host with port 8000.
+ *   This lets you open the site from a phone via local IP without editing .env.
+ */
+function resolveApiUrl(): string {
+  const envUrl = import.meta.env.VITE_API_URL as string | undefined;
+  if (envUrl) return envUrl;
+  if (typeof window !== "undefined") {
+    return `${window.location.protocol}//${window.location.hostname}:8000`;
+  }
+  return "http://127.0.0.1:8000";
+}
+
+export const API_URL = resolveApiUrl();
 
 const TOKEN_KEY = "access_token";
 const REFRESH_KEY = "refresh_token";
@@ -58,7 +72,6 @@ api.interceptors.response.use(
       const newAccess = await refreshing;
       refreshing = null;
       if (!newAccess) {
-        // Force logout via event so the app can redirect
         window.dispatchEvent(new Event("auth:logout"));
         throw error;
       }

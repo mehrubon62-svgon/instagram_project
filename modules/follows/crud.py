@@ -4,7 +4,7 @@ from models import Follow, FollowStatus, User
 
 
 def follow_user(db: Session, follower_id: int, target: User) -> tuple[Follow, bool]:
-    """Возвращает (follow, created). Если уже есть — возвращает существующую."""
+    """Returns (follow, created). If a row already exists, returns it unchanged."""
     existing = (
         db.query(Follow)
         .filter(Follow.follower_id == follower_id, Follow.following_id == target.id)

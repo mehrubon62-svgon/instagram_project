@@ -73,8 +73,8 @@ class ChatOut(BaseModel):
     avatar_url: str | None = None
     owner_id: int | None = None
 
-    # Для direct — собеседник, для group — все участники
-    peer: UserPublic | None = None  # только для direct
+    # For direct chats this is the peer; for groups, all participants are listed
+    peer: UserPublic | None = None  # only set for direct chats
     participants: list[ParticipantOut] = []
     participants_count: int = 0
 

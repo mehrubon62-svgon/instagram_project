@@ -77,7 +77,7 @@ export async function unsubscribePush(): Promise<void> {
   try {
     await pushApi.unsubscribe(sub.endpoint);
   } catch {
-    // backend cleanup; продолжаем
+    // backend cleanup; keep going
   }
   await sub.unsubscribe();
 }

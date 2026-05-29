@@ -224,11 +224,11 @@ class Post(Base):
     is_draft = Column(Boolean, default=False, nullable=False, index=True)
     is_pinned = Column(Boolean, default=False, nullable=False, index=True)
 
-    # Repost: если is_repost — caption, location и т.д. это quote, оригинал в repost_of_id
+    # Repost: when is_repost is True, caption/location etc. are the quote text; the original is in repost_of_id
     is_repost = Column(Boolean, default=False, nullable=False)
     repost_of_id = Column(Integer, ForeignKey("posts.id", ondelete="SET NULL"), nullable=True, index=True)
 
-    # Денормализованные счётчики — обновляются триггерами в crud, чтобы лента не делала COUNT(*)
+    # Denormalized counters — updated by triggers in crud so the feed doesn't have to run COUNT(*)
     likes_count = Column(Integer, default=0, nullable=False)
     comments_count = Column(Integer, default=0, nullable=False)
     saves_count = Column(Integer, default=0, nullable=False)
@@ -237,7 +237,7 @@ class Post(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
-    # ML: эмбеддинг caption + хештегов (float32 в bytes). None если ещё не посчитан.
+    # ML: caption + hashtags embedding (float32 in bytes). None if not yet computed.
     embedding = Column(LargeBinary, nullable=True)
     embedding_dim = Column(Integer, nullable=True)
 
@@ -348,14 +348,14 @@ class Notification(Base):
 # ===== Chats =====
 
 class Chat(Base):
-    """Чат: 1-на-1 (direct) или групповой (group)."""
+    """Chat: 1-on-1 (direct) or group."""
 
     __tablename__ = "chats"
 
     id = Column(Integer, primary_key=True, index=True)
     type = Column(SQLEnum(ChatType), default=ChatType.direct, nullable=False, index=True)
 
-    # Только для group:
+    # Group chats only:
     name = Column(String(100), nullable=True)
     avatar_url = Column(String(500), nullable=True)
     owner_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -407,9 +407,9 @@ class Message(Base):
     media_url = Column(String(500), nullable=True)
     file_name = Column(String(255), nullable=True)
     file_size = Column(Integer, nullable=True)
-    voice_duration = Column(Integer, nullable=True)  # секунды
+    voice_duration = Column(Integer, nullable=True)  # seconds
 
-    # Share-to-chat: при content_type='post'/'reel' — ссылка на источник
+    # Share-to-chat: when content_type='post'/'reel', references the source
     shared_post_id = Column(Integer, ForeignKey("posts.id", ondelete="SET NULL"), nullable=True, index=True)
     shared_reel_id = Column(Integer, ForeignKey("reels.id", ondelete="SET NULL"), nullable=True, index=True)
 
@@ -462,7 +462,7 @@ class StoryView(Base):
 
 
 class Highlight(Base):
-    """Закреплённые сторис в профиле."""
+    """Stories pinned to the profile as highlights."""
 
     __tablename__ = "highlights"
 
@@ -499,7 +499,7 @@ class Audio(Base):
     title = Column(String(255), nullable=False)
     artist = Column(String(255), nullable=True)
     url = Column(String(500), nullable=False)
-    duration = Column(Integer, nullable=True)  # в секундах
+    duration = Column(Integer, nullable=True)  # in seconds
     original_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
@@ -540,7 +540,7 @@ class Collection(Base):
 
 
 class Save(Base):
-    """Закладка поста. Можно положить в коллекцию или без неё."""
+    """A saved post bookmark. Can be placed into a collection or kept uncategorized."""
 
     __tablename__ = "saves"
     __table_args__ = (
@@ -561,7 +561,7 @@ class Save(Base):
 # ===== Mentions =====
 
 class Mention(Base):
-    """@username в caption поста или тексте комментария."""
+    """@username inside a post caption or a comment text."""
 
     __tablename__ = "mentions"
     __table_args__ = (
@@ -578,7 +578,7 @@ class Mention(Base):
 # ===== Photo tags =====
 
 class PhotoTag(Base):
-    """Отметка пользователя на фото поста с координатами 0..1."""
+    """A user tag on a post photo with normalized 0..1 coordinates."""
 
     __tablename__ = "photo_tags"
     __table_args__ = (
@@ -655,7 +655,7 @@ class RecentView(Base):
 # ===== Close friends =====
 
 class CloseFriend(Base):
-    """Личный список 'близкие друзья' для аудитории сторис."""
+    """Personal 'close friends' list used for story audience."""
 
     __tablename__ = "close_friends"
     __table_args__ = (
@@ -672,7 +672,7 @@ class CloseFriend(Base):
 # ===== Web Push subscriptions =====
 
 class PushSubscription(Base):
-    """Web Push subscription. Один юзер может иметь много девайсов."""
+    """Web Push subscription. A user can have many devices."""
 
     __tablename__ = "push_subscriptions"
     __table_args__ = (
@@ -699,7 +699,7 @@ class ContentReactionType(str, enum.Enum):
 
 
 class ContentReaction(Base):
-    """Эмодзи-реакция на пост или рилс. Один юзер — одна реакция за объект."""
+    """Emoji reaction on a post or reel. One user → one reaction per target."""
 
     __tablename__ = "content_reactions"
     __table_args__ = (

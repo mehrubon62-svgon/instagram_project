@@ -38,11 +38,11 @@ def recommended_feed(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Персонализированная лента Explore.
+    Personalized Explore feed.
 
-    Скоринг = популярность + свежесть + совпадение с профилем интересов
-    + бонус за подписку на автора - штраф за уже виденное.
-    Re-ranking: не больше 2 постов подряд от одного автора.
+    Score = popularity + freshness + match with interest profile
+    + bonus if you follow the author - penalty for already-seen posts.
+    Re-ranking: at most 2 posts in a row from the same author.
     """
     profile = build_user_tag_profile(db, current_user.id)
     user_vec = build_user_vector(db, current_user.id)
@@ -53,9 +53,9 @@ def recommended_feed(
         score, reasons = score_post(db, current_user.id, post, profile, user_vec, jitter=2.0)
         scored.append((post, score, reasons))
 
-    # Сортировка по скору
+    # Sort by score
     scored.sort(key=lambda x: x[1], reverse=True)
-    # Ограничим топ перед диверсификацией, чтобы не тратить время
+    # Trim the top before diversification to save time
     scored = scored[: limit * 4]
     scored = diversify(scored, max_per_author=2)
     scored = scored[:limit]
@@ -78,7 +78,7 @@ def similar_to_post(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Похожие посты — через общие хештеги и со-лайки."""
+    """Similar posts — via shared hashtags and co-likes."""
     seed = get_post(db, post_id)
     if not seed:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -102,11 +102,11 @@ def recommended_users(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Кого зафолловить.
+    Who to follow.
 
-    Источники:
-    1) Friends-of-friends — кого фолловят твои подписки
-    2) Авторы с пересечением тегов с твоим профилем
+    Sources:
+    1) Friends-of-friends — people followed by your follows
+    2) Authors whose tags overlap with your interest profile
     """
     rows = recommend_users(db, current_user.id, limit)
     items = [
@@ -128,7 +128,7 @@ def why_recommended(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Объясняет, почему данный пост попал бы в рекомендации именно тебе."""
+    """Explains why this specific post would be recommended to you."""
     post = get_post(db, post_id)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")

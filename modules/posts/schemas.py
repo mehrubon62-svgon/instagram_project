@@ -31,18 +31,18 @@ class PostCreate(BaseModel):
     comments_disabled: bool = False
     hide_likes: bool = False
     is_draft: bool = False
-    # media принимает ИЛИ список URL-строк, ИЛИ полные объекты MediaIn.
-    # Пример: ["/img/1.jpg", "/img/2.jpg"] — самый короткий способ.
+    # media accepts EITHER a list of URL strings OR full MediaIn objects.
+    # Example: ["/img/1.jpg", "/img/2.jpg"] — the shortest form.
     media: list[str | MediaIn] = Field(
         default_factory=list,
         max_length=10,
-        description='Список URL-строк или объектов. Пример: ["/img/1.jpg", "/img/2.jpg"]',
+        description='List of URL strings or objects. Example: ["/img/1.jpg", "/img/2.jpg"]',
     )
 
     @field_validator("media", mode="before")
     @classmethod
     def normalize_media(cls, v):
-        """Превращаем строки в объекты MediaIn с дефолтами."""
+        """Convert plain strings into MediaIn objects with defaults."""
         if not v:
             return []
         out = []

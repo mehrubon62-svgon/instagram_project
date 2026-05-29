@@ -1,4 +1,4 @@
-"""Простой in-memory TTL-кеш для профилей пользователя и эмбеддингов."""
+"""Simple in-memory TTL cache for user profiles and embeddings."""
 from __future__ import annotations
 
 import threading
@@ -36,7 +36,7 @@ class TTLCache:
             self._data.clear()
 
 
-# Профиль интересов — 5 минут
+# Interest profile cache — 5 minutes
 profile_cache = TTLCache(ttl_seconds=300.0)
-# Вектор предпочтений юзера (mean over liked posts) — 5 минут
+# User preference vector (mean over liked posts) — 5 minutes
 user_vector_cache = TTLCache(ttl_seconds=300.0)

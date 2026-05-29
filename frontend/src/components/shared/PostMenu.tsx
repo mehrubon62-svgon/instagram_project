@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { Pin, PinOff, Archive, Trash2, Flag, Repeat2, Link2 } from "lucide-react";
+import { Pin, PinOff, Archive, Trash2, Flag, Repeat2, Link2, Pencil } from "lucide-react";
 import * as postsApi from "@/api/posts";
 import * as archiveApi from "@/api/archive";
 import { useAuth } from "@/store/authStore";
@@ -61,6 +61,16 @@ export function PostMenu({ open, onClose, post, onPostChanged, onPostDeleted }: 
     <>
       <BottomSheet open={open} onClose={onClose}>
         <div className="py-2">
+          {isOwn && !post.is_archived && !post.is_repost && (
+            <Item
+              icon={Pencil}
+              label="Edit post"
+              onClick={() => {
+                onClose();
+                nav(`/posts/${post.id}/edit`);
+              }}
+            />
+          )}
           {isOwn && !post.is_archived && (
             <Item
               icon={post.is_pinned ? PinOff : Pin}

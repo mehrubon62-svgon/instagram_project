@@ -31,7 +31,7 @@ from modules.notifications.router import router as notifications_router
 from modules.chats.router import router as chats_router
 from modules.websockets.router import router as ws_router
 
-# Большие фичи
+# Major features
 from modules.stories.router import (
     router as stories_router,
     user_stories_router,
@@ -51,7 +51,7 @@ from modules.push.router import router as push_router
 from modules.admin.router import router as admin_router
 
 
-# Создаём папку для медиа, если её ещё нет
+# Create the media directory if it doesn't exist yet
 Path(MEDIA_DIR).mkdir(parents=True, exist_ok=True)
 
 
@@ -67,12 +67,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d+$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -120,7 +115,7 @@ app.include_router(push_router)
 app.include_router(admin_router)
 
 
-# Раздача загруженных файлов
+# Serve uploaded files
 app.mount("/media-files", StaticFiles(directory=MEDIA_DIR), name="media-files")
 
 

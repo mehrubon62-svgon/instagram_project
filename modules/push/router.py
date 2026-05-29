@@ -27,7 +27,7 @@ def subscribe(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Сохранить или обновить подписку для текущего юзера/девайса."""
+    """Save or update a subscription for the current user/device."""
     existing = (
         db.query(PushSubscription)
         .filter(
@@ -101,7 +101,7 @@ def my_subscriptions(
 async def test_push(
     current_user: User = Depends(get_current_user),
 ):
-    """Отправить себе тестовый push. Вернёт количество доставленных эндпоинтов."""
+    """Send a test push to yourself. Returns the number of endpoints reached."""
     sent = await push_to_user(
         current_user.id,
         {

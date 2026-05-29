@@ -10,7 +10,7 @@ from config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 
 api_key_scheme = APIKeyHeader(
     name="Authorization",
-    description="Введите: Bearer <ваш_токен>",
+    description="Enter: Bearer <your_token>",
     auto_error=True,
 )
 

@@ -8,10 +8,10 @@ def toggle_like(
     db: Session, user_id: int, target_id: int, target_type: TargetType
 ) -> tuple[bool, int]:
     """
-    Возвращает (is_liked_after, total_count).
-    Если лайка не было — создаёт. Если был — удаляет.
+    Returns (is_liked_after, total_count).
+    Creates a like if absent, otherwise removes it.
     """
-    from models import Post  # лениво, чтобы не циклить импорт
+    from models import Post  # imported lazily to avoid circular imports
 
     existing = (
         db.query(Like)
@@ -29,7 +29,7 @@ def toggle_like(
         db.add(Like(user_id=user_id, target_id=target_id, target_type=target_type))
         is_liked = True
 
-    # Денормализованный счётчик в постах
+    # Denormalized counter on the post
     if target_type == TargetType.post:
         post = db.query(Post).filter(Post.id == target_id).first()
         if post is not None:
@@ -37,7 +37,7 @@ def toggle_like(
 
     db.commit()
 
-    # Инвалидируем кеши рекомендаций — профиль изменился
+    # Invalidate the recommendation caches — the profile has changed
     profile_cache.invalidate(user_id)
     user_vector_cache.invalidate(user_id)
 

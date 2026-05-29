@@ -1,8 +1,8 @@
-"""Менеджер WebSocket соединений.
+"""WebSocket connection manager.
 
-Один пользователь может быть подключён с нескольких устройств — храним
-множество сокетов на user_id. Все вызовы безопасны для конкурентного
-использования благодаря asyncio.Lock.
+A single user can be connected from multiple devices — we keep a
+set of sockets per user_id. All calls are safe for concurrent use
+thanks to asyncio.Lock.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ class ConnectionManager:
             try:
                 await ws.send_json(payload)
             except Exception:
-                # битый сокет — выкинем
+                # broken socket — drop it
                 await self.disconnect(user_id, ws)
 
     async def send_to_users(self, user_ids: list[int], payload: dict[str, Any]) -> None:

@@ -141,7 +141,7 @@ def _serialize_chat(db: Session, chat, current_user_id: int) -> ChatOut:
 
 
 async def _broadcast_message(chat, payload: dict, exclude_user_id: int | None = None) -> None:
-    """Разослать message:new всем участникам, кроме отправителя."""
+    """Broadcast message:new to all participants except the sender."""
     for pid in list_participant_ids(chat):
         if pid == exclude_user_id:
             continue
@@ -171,7 +171,7 @@ def open_direct_chat(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Открыть/создать direct-чат. Требуется взаимная подписка."""
+    """Open or create a direct chat. Mutual follow is required."""
     if user_id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot chat with yourself")
     peer = get_user_by_id(db, user_id)
@@ -195,8 +195,8 @@ def create_group(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Создать группу. Можно сразу добавить участников."""
-    # Все указанные user_id должны существовать и быть активны
+    """Create a group chat. Members can be added at creation time."""
+    # All provided user_ids must exist and be active
     for uid in data.member_ids:
         if uid == current_user.id:
             continue
@@ -262,10 +262,10 @@ def kick_member(
     if not p or not target:
         raise HTTPException(status_code=404, detail="Participant not found")
 
-    # Нельзя кикнуть owner'а
+    # The owner cannot be kicked
     if target.role == ChatRole.owner:
         raise HTTPException(status_code=403, detail="Cannot kick owner")
-    # Только owner/admin могут кикать; admin не может кикнуть admin'а
+    # Only owner/admin can kick; an admin cannot kick another admin
     if p.role == ChatRole.member:
         raise HTTPException(status_code=403, detail="No permission")
     if p.role == ChatRole.admin and target.role == ChatRole.admin:
@@ -376,7 +376,7 @@ async def send_message(
     if not chat or not is_chat_participant(chat, current_user.id):
         raise HTTPException(status_code=404, detail="Chat not found")
 
-    # Для direct — проверка mutual
+    # For direct chats — verify mutual follow
     if chat.type == ChatType.direct:
         peer_ids = [pid for pid in list_participant_ids(chat) if pid != current_user.id]
         if peer_ids and not are_mutual_followers(db, current_user.id, peer_ids[0]):
@@ -404,7 +404,7 @@ async def send_message(
     await _broadcast_message(chat, payload, exclude_user_id=current_user.id)
     await push_chat_updated(current_user.id, chat.id)
 
-    # Нотификации всем кроме отправителя
+    # Notify everyone except the sender
     for pid in list_participant_ids(chat):
         if pid == current_user.id:
             continue
@@ -432,7 +432,7 @@ async def upload_message_file(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Загрузить файл/голосовое в чат."""
+    """Upload a file or voice message into the chat."""
     import os, uuid
     from modules.media.router import _ensure_media_dir, MAX_SIZE_MB
 
@@ -500,7 +500,7 @@ async def read_chat(
 
     ids = mark_chat_read(db, chat.id, current_user.id)
     if ids:
-        # отправителям — что прочитано
+        # notify the senders that messages were read
         for pid in list_participant_ids(chat):
             if pid == current_user.id:
                 continue
@@ -592,12 +592,12 @@ from pydantic import BaseModel as _BM
 
 class ShareTargets(_BM):
     chat_ids: list[int] = []
-    user_ids: list[int] = []  # если direct ещё не открыт — откроем
-    text: str | None = None  # сопроводительная подпись
+    user_ids: list[int] = []  # if a direct chat isn't open yet — we'll open one
+    text: str | None = None  # optional accompanying caption
 
 
 class ShareResult(_BM):
-    sent: list[int]  # chat_ids в которые ушло
+    sent: list[int]  # chat_ids the message was sent to
 
 
 async def _do_share(
@@ -619,13 +619,13 @@ async def _do_share(
     sent: list[int] = []
     chats: list[tuple[int, "any"]] = []
 
-    # Резолвим чаты по id
+    # Resolve chats by id
     for cid in targets.chat_ids:
         chat = get_chat(db, cid)
         if chat and is_chat_participant(chat, sender.id):
             chats.append((cid, chat))
 
-    # Резолвим юзеров — открываем direct если нет
+    # Resolve users — open a direct chat if one doesn't exist yet
     for uid in targets.user_ids:
         if uid == sender.id:
             continue
@@ -646,7 +646,7 @@ async def _do_share(
             shared_post_id=post_id,
             shared_reel_id=reel_id,
         )
-        # Перезагрузим shared_* для preview
+        # Reload shared_* for the inline preview
         from sqlalchemy.orm import selectinload
         from models import Message as _M, Post as _P, Media as _Med
 
@@ -665,7 +665,7 @@ async def _do_share(
         notif = create_notification(
             db,
             recipient_id=(
-                # для direct — собеседнику; для группы — пропустим, лишнее
+                # for direct chats — the peer; for groups — skip, not needed
                 next(
                     (pid for pid in list_participant_ids(chat) if pid != sender.id),
                     None,

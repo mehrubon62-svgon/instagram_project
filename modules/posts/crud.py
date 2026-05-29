@@ -22,7 +22,7 @@ def extract_hashtags(text: str | None) -> list[str]:
 
 
 def _refresh_embedding(db: Session, post: Post, hashtag_names: list[str]) -> None:
-    """Пересчитывает эмбеддинг поста."""
+    """Recompute the post's embedding."""
     text = post_text(post.caption, hashtag_names)
     vec = encode_text(text)
     post.embedding = serialize(vec)
@@ -133,7 +133,7 @@ def list_user_posts(db: Session, user_id: int, limit: int = 20, offset: int = 0,
     )
     if not viewer_is_owner:
         q = q.filter(Post.is_draft.is_(False))
-    # сначала закреплённые, потом по дате
+    # pinned posts first, then by date
     q = q.order_by(Post.is_pinned.desc(), Post.created_at.desc())
     total = q.count()
     items = q.offset(offset).limit(limit).all()

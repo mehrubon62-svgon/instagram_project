@@ -96,13 +96,13 @@ def unverify(
 
 @router.post("/recommendations/rebuild-embeddings")
 def rebuild_embeddings(
-    only_missing: bool = Query(True, description="Если true — только посты без эмбеддинга"),
+    only_missing: bool = Query(True, description="If true — only posts without an embedding"),
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):
     """
-    Пересчитать embeddings для постов. Запускать после смены EMBEDDING_BACKEND
-    или после миграции, добавившей колонку embedding.
+    Recompute embeddings for posts. Run after switching EMBEDDING_BACKEND
+    or after a migration that added the embedding column.
     """
     q = db.query(Post)
     if only_missing:
@@ -133,8 +133,8 @@ def recompute_post_counters(
     _admin: User = Depends(require_admin),
 ):
     """
-    Бэкфилл: пересчитать likes_count / comments_count / saves_count / reposts_count
-    для всех постов. Использовать после миграции или когда счётчики разъехались.
+    Backfill: recompute likes_count / comments_count / saves_count / reposts_count
+    for every post. Use after a migration or whenever counters drift.
     """
     from models import Like, TargetType, Save
 

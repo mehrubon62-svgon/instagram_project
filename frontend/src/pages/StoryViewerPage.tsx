@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Eye, Globe, Lock, Star, X } from "lucide-react";
+import { Eye, Globe, Lock, Star, X, SmilePlus } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { getUserStories, viewStory } from "@/api/stories";
+import { getStoryReactions, reactToStory } from "@/api/reactions";
+import { ReactionPicker } from "@/components/shared/ReactionPicker";
 import { api } from "@/api/client";
 import type { Story, User } from "@/types";
 import { formatDate, getMediaUrl } from "@/utils/format";
+import { toast } from "@/store/toastStore";
 
 const STORY_DURATION = 5000;
 
@@ -22,6 +25,12 @@ export default function StoryViewerPage() {
   const [viewers, setViewers] = useState<{ user: User; viewed_at: string }[] | null>(null);
   const [showViewers, setShowViewers] = useState(false);
 
+  // Reactions
+  const [myEmoji, setMyEmoji] = useState<string | null>(null);
+  const [byEmoji, setByEmoji] = useState<Record<string, number>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+
   useEffect(() => {
     if (!id) return;
     api.get(`/users/${id}`).then((r) => setAuthor(r.data));
@@ -32,14 +41,25 @@ export default function StoryViewerPage() {
     });
   }, [id]);
 
+  // Progress bar + auto-advance. Pauses while picker / viewers are open
   useEffect(() => {
     const cur = stories[idx];
     if (!cur) return;
     viewStory(cur.id).catch(() => {});
     setProgress(0);
+    setMyEmoji(null);
+    setByEmoji({});
+    getStoryReactions(cur.id)
+      .then((r) => {
+        setMyEmoji(r.my_emoji);
+        setByEmoji(r.by_emoji);
+      })
+      .catch(() => {});
+
     if (timerRef.current) clearInterval(timerRef.current);
     const start = Date.now();
     timerRef.current = window.setInterval(() => {
+      if (paused) return;
       const elapsed = Date.now() - start;
       const p = Math.min(100, (elapsed / STORY_DURATION) * 100);
       setProgress(p);
@@ -49,7 +69,7 @@ export default function StoryViewerPage() {
       if (timerRef.current) clearInterval(timerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, stories.length]);
+  }, [idx, stories.length, paused]);
 
   function next() {
     if (idx < stories.length - 1) setIdx((i) => i + 1);
@@ -67,17 +87,39 @@ export default function StoryViewerPage() {
       const r = await api.get(`/stories/${cur.id}/viewers`);
       setViewers(r.data.items);
       setShowViewers(true);
+      setPaused(true);
     } catch {
       // not author
     }
   }
 
+  async function onReact(emoji: string) {
+    const cur = stories[idx];
+    if (!cur) return;
+    try {
+      const r = await reactToStory(cur.id, emoji);
+      setMyEmoji(r.my_emoji);
+      setByEmoji(r.by_emoji);
+      setPickerOpen(false);
+      setPaused(false);
+      toast(`Reacted ${emoji}`, "success");
+    } catch {
+      toast("Failed to react", "error");
+    }
+  }
+
   if (stories.length === 0)
-    return <div className="min-h-screen bg-black flex items-center justify-center text-white">Loading…</div>;
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center text-white">
+        Loading…
+      </div>
+    );
 
   const cur = stories[idx];
-  const audIcon = cur.audience === "close_friends" ? Star : cur.audience === "followers" ? Lock : Globe;
+  const audIcon =
+    cur.audience === "close_friends" ? Star : cur.audience === "followers" ? Lock : Globe;
   const Icon = audIcon;
+  const totalReactions = Object.values(byEmoji).reduce((a, b) => a + b, 0);
 
   return (
     <div className="fixed inset-0 z-50 bg-black">
@@ -125,31 +167,67 @@ export default function StoryViewerPage() {
 
         {/* Caption */}
         {cur.caption && (
-          <div className="absolute bottom-20 left-3 right-3 text-white text-center text-sm bg-black/40 rounded-lg p-2">
+          <div className="absolute bottom-24 left-3 right-3 text-white text-center text-sm bg-black/40 rounded-lg p-2">
             {cur.caption}
           </div>
         )}
 
-        {/* Click areas */}
-        <button onClick={prev} className="absolute left-0 top-0 w-1/3 h-full" />
-        <button onClick={next} className="absolute right-0 top-0 w-2/3 h-full" />
-
-        {/* Viewers (own stories) */}
-        {author && (
-          <button
-            onClick={loadViewers}
-            className="absolute bottom-4 left-3 z-10 flex items-center gap-1 text-white text-sm bg-black/40 rounded-full px-3 py-1.5"
-          >
-            <Eye className="w-4 h-4" />
-            {cur.views_count}
-          </button>
+        {/* Tap zones */}
+        {!pickerOpen && (
+          <>
+            <button onClick={prev} className="absolute left-0 top-12 w-1/3 h-[calc(100%-12rem)]" />
+            <button onClick={next} className="absolute right-0 top-12 w-2/3 h-[calc(100%-12rem)]" />
+          </>
         )}
+
+        {/* Reactions bar (bottom) */}
+        <div className="absolute bottom-3 left-3 right-3 z-20 flex items-end gap-2">
+          {/* Viewers (author only) */}
+          {author && (
+            <button
+              onClick={loadViewers}
+              className="flex items-center gap-1 text-white text-sm bg-black/40 rounded-full px-3 py-1.5"
+            >
+              <Eye className="w-4 h-4" />
+              {cur.views_count}
+            </button>
+          )}
+
+          {/* Emoji reaction */}
+          <div className="ml-auto relative">
+            {pickerOpen && (
+              <div className="absolute right-0 bottom-full mb-2 bg-surface border border-border rounded-full shadow-lg flex gap-1 px-2 py-1.5">
+                <ReactionPicker current={myEmoji} inline onPick={onReact} />
+              </div>
+            )}
+            <button
+              onClick={() => {
+                setPickerOpen((v) => {
+                  const n = !v;
+                  setPaused(n);
+                  return n;
+                });
+              }}
+              className="flex items-center gap-1 text-white text-sm bg-black/40 rounded-full px-3 py-1.5"
+            >
+              {myEmoji ? (
+                <span className="text-base leading-none">{myEmoji}</span>
+              ) : (
+                <SmilePlus className="w-4 h-4" />
+              )}
+              {totalReactions > 0 && <span>{totalReactions}</span>}
+            </button>
+          </div>
+        </div>
       </div>
 
       {showViewers && viewers && (
         <div
           className="absolute inset-0 bg-black/80 flex items-end z-50"
-          onClick={() => setShowViewers(false)}
+          onClick={() => {
+            setShowViewers(false);
+            setPaused(false);
+          }}
         >
           <div
             className="w-full max-w-app mx-auto bg-surface rounded-t-2xl border-t border-border max-h-[70vh] overflow-y-auto"

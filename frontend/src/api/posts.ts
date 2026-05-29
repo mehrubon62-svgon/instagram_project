@@ -137,3 +137,13 @@ export async function likeCommentApi(commentId: number) {
     `/comments/${commentId}/like`
   )).data;
 }
+
+
+// getReplies already exists, no re-export needed — used directly
+
+
+export async function replacePostMedia(postId: number, mediaUrls: string[]) {
+  return (
+    await api.put<import("@/types").Post>(`/posts/${postId}/media`, { media: mediaUrls })
+  ).data;
+}

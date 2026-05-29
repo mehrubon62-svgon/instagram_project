@@ -54,7 +54,7 @@ def posts_by_hashtag(
     if not tag:
         raise HTTPException(status_code=404, detail="Hashtag not found")
     items, total = list_posts_by_hashtag(db, tag.id, limit, offset)
-    # Скрываем посты приватных аккаунтов, на которые не подписан
+    # Hide posts from private accounts the viewer doesn't follow
     visible = []
     from modules.users.crud import get_follow
     from models import FollowStatus

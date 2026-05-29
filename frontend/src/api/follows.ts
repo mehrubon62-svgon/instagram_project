@@ -17,3 +17,9 @@ export async function acceptRequest(followId: number) {
 export async function rejectRequest(followId: number) {
   await api.post(`/follows/requests/${followId}/reject`);
 }
+
+
+export async function getMutualFollowers(): Promise<{ items: User[]; total: number }> {
+  return (await api.get<{ items: User[]; total: number }>("/follows/me/mutual"))
+    .data;
+}

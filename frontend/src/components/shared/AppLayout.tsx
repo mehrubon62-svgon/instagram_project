@@ -9,7 +9,7 @@ interface Props {
   hideHeader?: boolean;
   hideBottomNav?: boolean;
   title?: string;
-  /** Если задан — в шапке Home появится кнопка обновить */
+  /** When set — the Home header shows a refresh button */
   onRefresh?: () => void;
 }
 

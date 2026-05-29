@@ -77,7 +77,7 @@ export default function PushSettingsPage() {
   async function removeOne(endpoint: string) {
     try {
       await pushApi.unsubscribe(endpoint);
-      // Если это текущее устройство — также вызовем browser-unsubscribe
+      // If this is the current device — also call browser-unsubscribe
       const cur = await getCurrentSubscription();
       if (cur?.endpoint === endpoint) await cur.unsubscribe();
       await refresh();

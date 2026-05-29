@@ -43,8 +43,8 @@ def set_reaction(
     emoji: str,
 ) -> ContentReaction | None:
     """
-    Один юзер — одна реакция на объект. Если кликнуть тот же эмодзи — снять.
-    Если другой — заменить.
+    One user — one reaction per target. Clicking the same emoji clears it.
+    Clicking a different emoji replaces the previous one.
     """
     existing = my_reaction(db, user_id, target_type, target_id)
     if existing:

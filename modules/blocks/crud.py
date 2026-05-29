@@ -4,7 +4,7 @@ from models import Block, Follow, User
 
 
 def block_user(db: Session, blocker_id: int, blocked_id: int) -> bool:
-    """Возвращает True если блок создан, False если уже был."""
+    """Returns True if a new block was created, False if it already existed."""
     existing = (
         db.query(Block)
         .filter(Block.blocker_id == blocker_id, Block.blocked_id == blocked_id)
@@ -13,7 +13,7 @@ def block_user(db: Session, blocker_id: int, blocked_id: int) -> bool:
     if existing:
         return False
     db.add(Block(blocker_id=blocker_id, blocked_id=blocked_id))
-    # Удаляем взаимные подписки в обе стороны
+    # Remove follow relationships in both directions
     db.query(Follow).filter(
         ((Follow.follower_id == blocker_id) & (Follow.following_id == blocked_id))
         | ((Follow.follower_id == blocked_id) & (Follow.following_id == blocker_id))

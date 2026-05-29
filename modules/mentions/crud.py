@@ -29,7 +29,7 @@ def process_mentions(
     source_id: int,
     actor_id: int,
 ) -> list[int]:
-    """Создаёт записи Mention и notification для каждого упомянутого юзера. Возвращает их IDs."""
+    """Creates Mention rows and notifications for every mentioned user. Returns their IDs."""
     usernames = extract_usernames(text)
     if not usernames:
         return []
@@ -40,7 +40,7 @@ def process_mentions(
     for u in found_users:
         if u.id == actor_id:
             continue
-        # Avoid дубликата записи Mention
+        # Avoid duplicate Mention row
         existing = (
             db.query(Mention)
             .filter(

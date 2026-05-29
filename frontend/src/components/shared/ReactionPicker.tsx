@@ -5,9 +5,9 @@ const EMOJIS = ["❤️", "😂", "😮", "😢", "🔥", "👏", "🥳", "💯"
 interface Props {
   current: string | null;
   onPick: (emoji: string) => void;
-  /** Маленькая кнопка-триггер */
+  /** Small trigger button */
   trigger?: React.ReactNode;
-  /** Показывать крупно как ряд */
+  /** Display as a horizontal row */
   inline?: boolean;
 }
 

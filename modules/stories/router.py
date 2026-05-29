@@ -38,7 +38,7 @@ from modules.websockets.events import push_notification_for
 
 router = APIRouter(prefix="/stories", tags=["Stories"])
 
-# Вложенные эндпоинты пользователя: /users/{user_id}/stories|highlights
+# Nested user endpoints: /users/{user_id}/stories|highlights
 user_stories_router = APIRouter(prefix="/users/{user_id}", tags=["Stories"])
 
 
@@ -58,7 +58,7 @@ def _serialize(db: Session, story, current_user_id: int) -> StoryOut:
 
 
 def _can_view_story(db: Session, viewer: User, story) -> bool:
-    """С учётом аудитории сторис: public / followers / close_friends."""
+    """Respects the story audience: public / followers / close_friends."""
     from models import StoryAudience, CloseFriend
 
     if story.user_id == viewer.id:
@@ -66,7 +66,7 @@ def _can_view_story(db: Session, viewer: User, story) -> bool:
 
     audience = story.audience or StoryAudience.public
 
-    # Базовая проверка приватности аккаунта
+    # Basic privacy check on the account
     if story.user.is_private:
         f = get_follow(db, viewer.id, story.user_id)
         if not (f and f.status == FollowStatus.accepted):
@@ -113,7 +113,7 @@ def feed(
         sout = [_serialize(db, s, current_user.id) for s in stories]
         has_unviewed = any(not s.is_viewed for s in sout) and user.id != current_user.id
         items.append(UserStoriesGroup(user=user, stories=sout, has_unviewed=has_unviewed))
-    # сначала с непросмотренными, потом свои/просмотренные
+    # unseen first, then your own / already viewed
     items.sort(key=lambda g: (not g.has_unviewed, g.user.id == current_user.id))
     return StoryFeed(items=items)
 

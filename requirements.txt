@@ -11,5 +11,5 @@ numpy
 pywebpush
 cryptography
 faker
-# Опционально — для семантических embeddings (~500MB модель):
+# Optional — for semantic embeddings (~500MB model):
 # sentence-transformers

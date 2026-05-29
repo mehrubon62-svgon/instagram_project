@@ -160,3 +160,36 @@ def reject_request(
         raise HTTPException(status_code=404, detail="Follow request not found")
     reject_follow(db, follow_obj)
     return {"detail": "Follow request rejected"}
+
+
+
+@router.get("/me/mutual", response_model=FollowList)
+def mutual_followers(
+    limit: int = Query(200, le=500),
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Users with mutual accepted follow — candidates for a group chat."""
+    from sqlalchemy.orm import aliased
+    from models import Follow as _F, FollowStatus as _FS
+
+    f1 = aliased(_F)  # I follow them
+    f2 = aliased(_F)  # they follow me
+
+    q = (
+        db.query(User)
+        .join(f1, f1.following_id == User.id)
+        .join(f2, f2.follower_id == User.id)
+        .filter(
+            f1.follower_id == current_user.id,
+            f1.status == _FS.accepted,
+            f2.following_id == current_user.id,
+            f2.status == _FS.accepted,
+            User.is_active.is_(True),
+        )
+        .order_by(User.username.asc())
+    )
+    total = q.count()
+    items = q.offset(offset).limit(limit).all()
+    return FollowList(items=items, total=total)

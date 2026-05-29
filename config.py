@@ -12,7 +12,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./instagram.db")
 
 MEDIA_DIR = os.getenv("MEDIA_DIR", "./media_files")
 
-# Embeddings: 'hash' (быстро, без интернета) или 'sbert' (sentence-transformers, тяжелее, лучше)
+# Embeddings: 'hash' (fast, no internet) or 'sbert' (sentence-transformers, heavier, better quality)
 EMBEDDING_BACKEND = os.getenv("EMBEDDING_BACKEND", "hash")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "paraphrase-multilingual-MiniLM-L12-v2")
 EMBEDDING_DIM_HASH = int(os.getenv("EMBEDDING_DIM_HASH", "256"))

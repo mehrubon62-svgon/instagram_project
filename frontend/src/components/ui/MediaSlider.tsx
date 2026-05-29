@@ -23,7 +23,7 @@ export function MediaSlider({ media }: Props) {
       <div
         ref={ref}
         onScroll={onScroll}
-        className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
+        className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
       >
         {media.map((m) => (
           <div
@@ -38,11 +38,7 @@ export function MediaSlider({ media }: Props) {
                 controls
               />
             ) : (
-              <img
-                src={getMediaUrl(m.url)}
-                alt=""
-                className="w-full h-full object-cover"
-              />
+              <FadeImage src={getMediaUrl(m.url)} />
             )}
           </div>
         ))}
@@ -52,13 +48,26 @@ export function MediaSlider({ media }: Props) {
           {media.map((_, i) => (
             <span
               key={i}
-              className={`w-1.5 h-1.5 rounded-full ${
-                i === idx ? "bg-white" : "bg-white/40"
+              className={`rounded-full transition-all duration-200 ${
+                i === idx ? "bg-white w-2 h-2" : "bg-white/40 w-1.5 h-1.5"
               }`}
             />
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+function FadeImage({ src }: { src: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <img
+      src={src}
+      alt=""
+      onLoad={() => setLoaded(true)}
+      className={`media-fade w-full h-full object-cover ${loaded ? "loaded" : ""}`}
+      draggable={false}
+    />
   );
 }

@@ -4,7 +4,7 @@ interface Props {
   pull: number;
   refreshing: boolean;
   ready: boolean;
-  /** offset от верха контейнера */
+  /** Offset from the top of the container */
   topOffset?: number;
 }
 

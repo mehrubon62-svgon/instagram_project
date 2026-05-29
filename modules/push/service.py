@@ -1,4 +1,4 @@
-"""Сервис отправки Web Push уведомлений через pywebpush + VAPID."""
+"""Web Push notification sending service via pywebpush + VAPID."""
 from __future__ import annotations
 
 import asyncio
@@ -25,7 +25,7 @@ def _vapid_claims() -> dict[str, str]:
 
 
 def _send_one(sub: PushSubscription, payload: dict[str, Any]) -> bool:
-    """Синхронная отправка одного push. True если ок, False если subscription мёртвая."""
+    """Send a single push synchronously. True if sent, False if the subscription is dead."""
     try:
         webpush(
             subscription_info={
@@ -39,20 +39,20 @@ def _send_one(sub: PushSubscription, payload: dict[str, Any]) -> bool:
         )
         return True
     except WebPushException as e:
-        # 404 / 410 = endpoint больше не существует, можно удалить
+        # 404 / 410 = endpoint no longer exists, safe to remove
         resp = getattr(e, "response", None)
         status = getattr(resp, "status_code", None) if resp is not None else None
         if status in (404, 410):
             return False
         log.warning("WebPush failed (status=%s): %s", status, e)
-        return True  # не удаляем — это transient
+        return True  # don't delete — looks transient
     except Exception as e:
         log.warning("WebPush unexpected error: %s", e)
         return True
 
 
 def _push_to_user_sync(user_id: int, payload: dict[str, Any]) -> int:
-    """Берём свежую сессию (мы в worker thread), шлём всем подпискам, чистим мертвые."""
+    """Open a fresh session (we're in a worker thread), send to all subscriptions, prune the dead ones."""
     db: Session = SessionLocal()
     try:
         subs = db.query(PushSubscription).filter(PushSubscription.user_id == user_id).all()
@@ -75,7 +75,7 @@ def _push_to_user_sync(user_id: int, payload: dict[str, Any]) -> int:
 
 
 async def push_to_user(user_id: int, payload: dict[str, Any]) -> int:
-    """Async-обёртка. Не блокируем event loop — сетевые вызовы в потоке."""
+    """Async wrapper. Doesn't block the event loop — network calls run on a thread."""
     if not is_configured():
         return 0
     try:

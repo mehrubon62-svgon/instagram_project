@@ -18,13 +18,20 @@ export function BottomNav() {
             key={t.to}
             to={t.to}
             className={({ isActive }) =>
-              `flex-1 flex flex-col items-center justify-center py-2.5 ${
-                isActive ? "text-text" : "text-muted"
+              `flex-1 flex flex-col items-center justify-center py-2.5 transition-all duration-150 ${
+                isActive ? "text-text" : "text-muted active:text-text"
               }`
             }
             end={t.to === "/profile/me"}
           >
-            <t.icon className="w-6 h-6" strokeWidth={1.8} />
+            {({ isActive }) => (
+              <t.icon
+                className={`w-6 h-6 transition-transform duration-200 ${
+                  isActive ? "scale-110 animate-tab-pop" : "scale-100"
+                }`}
+                strokeWidth={isActive ? 2.2 : 1.8}
+              />
+            )}
           </NavLink>
         ))}
       </div>

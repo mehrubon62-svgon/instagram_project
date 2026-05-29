@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/Toaster";
 import { PrivateRoute } from "@/components/shared/PrivateRoute";
+import { RouteFade } from "@/components/shared/RouteFade";
 import { useAuth } from "@/store/authStore";
 import { useWS } from "@/store/wsStore";
 import { ensureServiceWorker, isPushSupported } from "@/utils/push";
@@ -32,6 +33,8 @@ import RequestsPage from "@/pages/RequestsPage";
 import CloseFriendsPage from "@/pages/CloseFriendsPage";
 import SuggestedPage from "@/pages/SuggestedPage";
 import PushSettingsPage from "@/pages/PushSettingsPage";
+import EditPostPage from "@/pages/EditPostPage";
+import CreateReelPage from "@/pages/CreateReelPage";
 
 export default function App() {
   const hydrate = useAuth((s) => s.hydrate);
@@ -43,7 +46,7 @@ export default function App() {
     hydrate();
     if (isPushSupported()) {
       ensureServiceWorker().catch(() => {
-        // dev-режим может не дать registered scope, не критично
+        // dev mode may not provide a registered scope — not critical
       });
     }
   }, [hydrate]);
@@ -56,7 +59,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Toaster />
-      <Routes>
+      <RouteFade>
+        <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
@@ -67,9 +71,11 @@ export default function App() {
         <Route path="/suggested" element={<PrivateRoute><SuggestedPage /></PrivateRoute>} />
 
         <Route path="/posts/create" element={<PrivateRoute><CreatePostPage /></PrivateRoute>} />
+        <Route path="/posts/:postId/edit" element={<PrivateRoute><EditPostPage /></PrivateRoute>} />
         <Route path="/posts/:postId" element={<PrivateRoute><PostPage /></PrivateRoute>} />
 
         <Route path="/reels" element={<PrivateRoute><ReelsPage /></PrivateRoute>} />
+        <Route path="/reels/create" element={<PrivateRoute><CreateReelPage /></PrivateRoute>} />
 
         <Route path="/profile/:userId" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
         <Route path="/profile/me/edit" element={<PrivateRoute><EditProfilePage /></PrivateRoute>} />
@@ -98,6 +104,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/feed" replace />} />
       </Routes>
+      </RouteFade>
     </BrowserRouter>
   );
 }

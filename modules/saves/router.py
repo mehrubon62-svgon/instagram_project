@@ -27,7 +27,7 @@ from modules.saves.crud import (
 )
 
 
-# Коллекции и список своих сейвов
+# Collections and the user's saved-list
 router = APIRouter(prefix="/saves", tags=["Saves"])
 
 # /posts/{post_id}/save

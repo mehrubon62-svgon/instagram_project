@@ -14,6 +14,7 @@ import {
   Calendar,
   Highlighter,
   Bell,
+  Repeat2,
 } from "lucide-react";
 import { AppLayout } from "@/components/shared/AppLayout";
 import { Avatar } from "@/components/ui/Avatar";
@@ -22,7 +23,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PostGrid } from "@/components/shared/PostGrid";
 import { getProfile, follow, unfollow } from "@/api/users";
-import { getUserPosts } from "@/api/posts";
+import { getUserPosts, getUserReposts } from "@/api/posts";
 import { openDirect } from "@/api/chats";
 import { listUserHighlights } from "@/api/highlights";
 import { api } from "@/api/client";
@@ -33,7 +34,7 @@ import { apiErrorMessage } from "@/api/client";
 import type { Post, Reel, UserProfile } from "@/types";
 import type { Highlight } from "@/api/highlights";
 
-type Tab = "posts" | "reels" | "saved";
+type Tab = "posts" | "reels" | "saved" | "reposts";
 
 export default function ProfilePage() {
   const { userId: rawId } = useParams<{ userId: string }>();
@@ -45,6 +46,7 @@ export default function ProfilePage() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [reels, setReels] = useState<Reel[] | null>(null);
   const [saved, setSaved] = useState<Post[] | null>(null);
+  const [reposts, setReposts] = useState<Post[] | null>(null);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [tab, setTab] = useState<Tab>("posts");
   const [followLoading, setFollowLoading] = useState(false);
@@ -56,12 +58,13 @@ export default function ProfilePage() {
     setPosts(null);
     setReels(null);
     setSaved(null);
+    setReposts(null);
     getProfile(id).then(setProfile).catch((e) => toast(apiErrorMessage(e), "error"));
     getUserPosts(id, 0, 30).then((r) => setPosts(r.items)).catch(() => setPosts([]));
     listUserHighlights(id).then(setHighlights).catch(() => setHighlights([]));
   }, [id]);
 
-  // lazy-load reels
+  // lazy-load reels / saved / reposts
   useEffect(() => {
     if (tab === "reels" && reels === null && id) {
       api
@@ -75,7 +78,12 @@ export default function ProfilePage() {
         .then((r) => setSaved(r.data.items))
         .catch(() => setSaved([]));
     }
-  }, [tab, id, reels, saved]);
+    if (tab === "reposts" && reposts === null && id) {
+      getUserReposts(id, 0, 30)
+        .then((r) => setReposts(r.items))
+        .catch(() => setReposts([]));
+    }
+  }, [tab, id, reels, saved, reposts]);
 
   const isOwn = id && me && id === me.id;
 
@@ -239,6 +247,14 @@ export default function ProfilePage() {
         >
           <Film className="w-5 h-5" />
         </button>
+        <button
+          onClick={() => setTab("reposts")}
+          className={`flex-1 py-2 flex justify-center ${
+            tab === "reposts" ? "border-b-2 border-text" : "text-muted"
+          }`}
+        >
+          <Repeat2 className="w-5 h-5" />
+        </button>
         {isOwn && (
           <button
             onClick={() => setTab("saved")}
@@ -303,6 +319,21 @@ export default function ProfilePage() {
             )}
             {reels && reels.length === 0 && (
               <div className="p-12 text-center text-muted text-sm">No reels yet</div>
+            )}
+          </>
+        )}
+        {tab === "reposts" && (
+          <>
+            {reposts === null && (
+              <div className="grid grid-cols-3 gap-1 p-1">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-square" />
+                ))}
+              </div>
+            )}
+            {reposts && reposts.length > 0 && <PostGrid posts={reposts} />}
+            {reposts && reposts.length === 0 && (
+              <div className="p-12 text-center text-muted text-sm">No reposts yet</div>
             )}
           </>
         )}

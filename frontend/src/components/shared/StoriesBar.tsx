@@ -27,7 +27,7 @@ export function StoriesBar() {
 
   return (
     <div className="flex gap-3 overflow-x-auto no-scrollbar py-2 px-3 border-b border-border">
-      <Link to="/stories/create" className="flex flex-col items-center gap-1 shrink-0">
+      <Link to="/stories/create" className="flex flex-col items-center gap-1 shrink-0 active:scale-95 transition-transform duration-150">
         <div className="relative">
           <Avatar src={me?.avatar_url} name={me?.username} size="lg" />
           <div className="absolute -right-0.5 -bottom-0.5 w-5 h-5 rounded-full bg-accent flex items-center justify-center ring-2 ring-bg">
@@ -41,7 +41,7 @@ export function StoriesBar() {
         <Link
           to={`/stories/${g.user.id}`}
           key={g.user.id}
-          className="flex flex-col items-center gap-1 shrink-0 w-16"
+          className="flex flex-col items-center gap-1 shrink-0 w-16 active:scale-95 transition-transform duration-150"
         >
           <Avatar
             src={g.user.avatar_url}

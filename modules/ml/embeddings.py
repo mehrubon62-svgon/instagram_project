@@ -1,14 +1,14 @@
-"""Универсальный энкодер текста в вектор.
+"""Universal text-to-vector encoder.
 
-Бэкенды:
-- "hash": детерминированный hashing-vectorizer на n-grams. Не требует интернета,
-  никаких загрузок, мгновенный. Не ловит семантику ("кофе" != "капучино"),
-  но идеально совпадает по точным повторам слов.
+Backends:
+- "hash": deterministic hashing-vectorizer over n-grams. No internet, no
+  downloads, instant. Doesn't capture semantics ("coffee" != "cappuccino"),
+  but matches perfectly on exact word overlap.
 - "sbert": sentence-transformers (paraphrase-multilingual-MiniLM-L12-v2).
-  Понимает смысл и работает на разных языках. Загружает модель ~500MB при
-  первом использовании.
+  Understands meaning and works across languages. Downloads a ~500MB model
+  on first use.
 
-Выбор — через переменную окружения EMBEDDING_BACKEND.
+The choice is controlled by the EMBEDDING_BACKEND environment variable.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import numpy as np
 from config import EMBEDDING_BACKEND, EMBEDDING_DIM_HASH, EMBEDDING_MODEL
 
 
-_TOKEN_RE = re.compile(r"[\wа-яА-ЯёЁ]+", flags=re.UNICODE)
+_TOKEN_RE = re.compile(r"\w+", flags=re.UNICODE)
 
 
 def _tokenize(text: str) -> list[str]:
@@ -56,7 +56,7 @@ def _encode_hash(text: str, dim: int = EMBEDDING_DIM_HASH) -> np.ndarray:
     return vec
 
 
-# ---- SBERT ленивая загрузка ----
+# ---- SBERT lazy load ----
 
 _sbert_lock = threading.Lock()
 _sbert_model = None
@@ -83,7 +83,7 @@ def _encode_sbert(text: str) -> np.ndarray:
 # ---- Public API ----
 
 def encode_text(text: str | None) -> np.ndarray:
-    """Кодируем строку в L2-нормированный вектор float32."""
+    """Encode a string into an L2-normalized float32 vector."""
     text = (text or "").strip()
     if not text:
         return np.zeros(EMBEDDING_DIM_HASH if EMBEDDING_BACKEND == "hash" else 384, dtype=np.float32)

@@ -1,9 +1,9 @@
-"""Аутентификация WebSocket подключения по JWT.
+"""WebSocket connection authentication via JWT.
 
-Токен можно передать одним из способов:
-- query-параметр ?token=<jwt>
+The token can be passed via:
+- query parameter ?token=<jwt>
 - subprotocol "bearer.<jwt>"
-- header "Authorization: Bearer <jwt>" (если клиент его умеет ставить)
+- "Authorization: Bearer <jwt>" header (when the client can set one)
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _extract_token(ws: WebSocket) -> str | None:
 
 
 async def authenticate_ws(ws: WebSocket, db: Session) -> User | None:
-    """Возвращает User или None. В случае None — вызывающий должен закрыть сокет 4401."""
+    """Returns a User or None. When None, the caller must close the socket with code 4401."""
     token = _extract_token(ws)
     if not token:
         return None

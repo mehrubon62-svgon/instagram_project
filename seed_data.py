@@ -1,17 +1,18 @@
-"""Seed data — масштабируемый сидер с реалистичными медиа.
+"""Seed data — scalable seeder with realistic media.
 
-Запуск:
-    python seed_data.py                       # обычный (medium)
-    python seed_data.py --reset               # снести БД и пересоздать через alembic
-    python seed_data.py --scale small         # минимум для разработки
-    python seed_data.py --scale medium        # ~100 юзеров, ~1500 постов
-    python seed_data.py --scale large         # ~500 юзеров, ~8000 постов
-    python seed_data.py --scale huge          # ~1000 юзеров, ~20000 постов
+Run:
+    python seed_data.py                       # default (medium)
+    python seed_data.py --reset               # drop DB and re-create via alembic
+    python seed_data.py --scale small         # minimal for development
+    python seed_data.py --scale medium        # ~100 users, ~1500 posts
+    python seed_data.py --scale large         # ~500 users, ~8000 posts
+    python seed_data.py --scale huge          # ~1000 users, ~20000 posts
 
-Учётки после сида:
+Accounts after seeding:
     admin / demo1234
-    user  / demo1234   — у этого юзера специально подобрана история
-                         (лайки на кофе/еду/путешествия) для рекомендаций
+    user  / demo1234   — this user has hand-picked history
+                         (likes on coffee/food/travel) so recommendations
+                         work nicely.
 """
 from __future__ import annotations
 
@@ -73,8 +74,8 @@ PASSWORD = "demo1234"
 
 SCALES = {
     "small": {
-        "users_per_theme": 3,        # 3 темы × N юзеров на тему
-        "posts_per_user": (3, 6),    # min, max постов на юзера
+        "users_per_theme": 3,
+        "posts_per_user": (3, 6),
         "extra_likes_per_user": (8, 15),
         "comments_total": 60,
         "stories_total": 8,
@@ -121,114 +122,123 @@ SCALES = {
 
 THEMES = {
     "coffee": {
-        "tags": ["coffee", "espresso", "latte", "cappuccino", "morning", "barista", "cafe", "caffeine", "specialty"],
+        "tags": [
+            "coffee", "espresso", "latte", "cappuccino", "morning",
+            "barista", "cafe", "caffeine", "specialty",
+        ],
         "captions": [
-            "Утренний капучино на террасе. Идеально {hashtags}",
-            "Свежесваренный эспрессо и круассан {hashtags}",
-            "Латте с корицей в любимой кофейне {hashtags}",
-            "Колдбрю на жаркий день {hashtags}",
-            "Раф с лавандой — открытие месяца {hashtags}",
-            "Альтернатива: пуровер из эфиопии {hashtags}",
-            "Кофе в дождливый понедельник лечит {hashtags}",
-            "Флэт уайт и работа в кофейне {hashtags}",
-            "Сегодня тестирую новые зерна из Колумбии {hashtags}",
-            "Кофейня с лучшим пейзажем в городе {hashtags}",
-            "Air до Эспрессо — быстро и правильно {hashtags}",
-            "Утро не утро без капучино {hashtags}",
+            "Morning cappuccino on the terrace. Pure bliss {hashtags}",
+            "Fresh espresso and a buttery croissant {hashtags}",
+            "Cinnamon latte at my favorite spot {hashtags}",
+            "Cold brew on a hot day {hashtags}",
+            "Trying lavender raf for the first time — instant favorite {hashtags}",
+            "Slow pour-over from Ethiopian beans {hashtags}",
+            "Coffee makes Mondays bearable {hashtags}",
+            "Flat white and laptop life {hashtags}",
+            "Testing new beans from Colombia today {hashtags}",
+            "Best view in the city paired with my morning brew {hashtags}",
+            "Quick espresso shot before the meeting {hashtags}",
+            "No morning is complete without a cappuccino {hashtags}",
         ],
     },
     "fitness": {
-        "tags": ["fitness", "gym", "workout", "training", "running", "yoga", "crossfit", "cardio", "strength"],
+        "tags": [
+            "fitness", "gym", "workout", "training", "running",
+            "yoga", "crossfit", "cardio", "strength",
+        ],
         "captions": [
-            "Силовая на ноги — приседы в трёх подходах {hashtags}",
-            "Утренняя пробежка 10 км {hashtags}",
-            "Йога перед сном для расслабления {hashtags}",
-            "Тренировка груди и спины {hashtags}",
-            "HIIT 30 минут — выжат как лимон {hashtags}",
-            "Растяжка после бега обязательна {hashtags}",
-            "Кроссфит wod на выходных {hashtags}",
-            "Велоспорт — 50 км по горам {hashtags}",
-            "Новый PR в становой! 🔥 {hashtags}",
-            "Утро + кардио = энергия на день {hashtags}",
-            "Функциональный тренинг с гирями {hashtags}",
+            "Leg day done — three sets of squats {hashtags}",
+            "10K morning run, feeling great {hashtags}",
+            "Evening yoga to wind down {hashtags}",
+            "Chest and back day {hashtags}",
+            "30-minute HIIT — absolutely wrecked {hashtags}",
+            "Stretching after a long run is a must {hashtags}",
+            "Crossfit WOD on a Sunday morning {hashtags}",
+            "50K bike ride through the hills {hashtags}",
+            "New deadlift PR! 🔥 {hashtags}",
+            "Morning cardio = fuel for the day {hashtags}",
+            "Functional training with kettlebells {hashtags}",
         ],
     },
     "travel": {
-        "tags": ["travel", "wanderlust", "adventure", "mountains", "ocean", "city", "trip", "explore", "vacation"],
+        "tags": [
+            "travel", "wanderlust", "adventure", "mountains", "ocean",
+            "city", "trip", "explore", "vacation",
+        ],
         "captions": [
-            "Закат над океаном на Бали {hashtags}",
-            "Горы Швейцарии в феврале {hashtags}",
-            "Уличная еда в Бангкоке {hashtags}",
-            "Лиссабон, трамвай 28 {hashtags}",
-            "Тибет — крыша мира {hashtags}",
-            "Северное сияние в Норвегии {hashtags}",
-            "Старый город Праги ночью {hashtags}",
-            "Барселона — гауди и тапас {hashtags}",
-            "Япония, сезон сакуры {hashtags}",
-            "Исландия и фьорды на закате {hashtags}",
-            "Древние руины в Перу {hashtags}",
+            "Sunset over the ocean in Bali {hashtags}",
+            "Swiss Alps in February {hashtags}",
+            "Street food in Bangkok {hashtags}",
+            "Lisbon, tram 28 {hashtags}",
+            "Tibet — the roof of the world {hashtags}",
+            "Northern lights in Norway {hashtags}",
+            "Old town of Prague at night {hashtags}",
+            "Barcelona — Gaudi and tapas {hashtags}",
+            "Cherry blossom season in Japan {hashtags}",
+            "Iceland fjords at sunset {hashtags}",
+            "Ancient ruins in Peru {hashtags}",
         ],
     },
     "food": {
         "tags": ["food", "foodie", "homemade", "restaurant", "dinner", "dessert", "italian", "asian"],
         "captions": [
-            "Тирамису с маскарпоне и амаретто {hashtags}",
-            "Свежий круассан из печи {hashtags}",
-            "Паста карбонара классика {hashtags}",
-            "Пицца неаполитана на закваске {hashtags}",
-            "Рамен с тонкоцу и яйцом {hashtags}",
-            "Боул с лососем и авокадо {hashtags}",
-            "Чизкейк нью-йорк на ужин {hashtags}",
-            "Бургер с пулд-порк {hashtags}",
-            "Стейк рибай с трюфельным маслом {hashtags}",
-            "Сашими сет к ужину {hashtags}",
-            "Брускетта с томатами и базиликом {hashtags}",
+            "Homemade tiramisu with mascarpone and amaretto {hashtags}",
+            "Fresh croissant straight from the oven {hashtags}",
+            "Classic carbonara — no cream, just yolks {hashtags}",
+            "Sourdough Neapolitan pizza {hashtags}",
+            "Tonkotsu ramen with soft-boiled egg {hashtags}",
+            "Salmon and avocado bowl {hashtags}",
+            "New York cheesecake for tonight {hashtags}",
+            "Pulled-pork burger {hashtags}",
+            "Truffle butter ribeye {hashtags}",
+            "Sashimi platter for dinner {hashtags}",
+            "Bruschetta with tomato and basil {hashtags}",
         ],
     },
     "tech": {
         "tags": ["tech", "code", "programming", "ai", "ml", "design", "startup", "developer"],
         "captions": [
-            "Запустил pet-проект на FastAPI и Postgres {hashtags}",
-            "Изучаю Rust по выходным {hashtags}",
-            "Новый Macbook M4 — обзор {hashtags}",
-            "AI-агент на Claude Code пишет тесты лучше меня {hashtags}",
-            "Vim или VSCode — споры в команде {hashtags}",
-            "Деплой через Docker и k8s {hashtags}",
-            "Figma plugin за выходные {hashtags}",
-            "ML pipeline c sentence-transformers {hashtags}",
-            "GraphQL vs REST — мой опыт {hashtags}",
-            "Микросервисы на Go {hashtags}",
+            "Shipped a pet project on FastAPI and Postgres {hashtags}",
+            "Picked up Rust on the weekends {hashtags}",
+            "New Macbook M4 — quick review {hashtags}",
+            "AI agent on Claude Code writes better tests than me {hashtags}",
+            "Vim or VSCode — the team is divided {hashtags}",
+            "Deploying via Docker and k8s {hashtags}",
+            "Built a Figma plugin in a weekend {hashtags}",
+            "ML pipeline with sentence-transformers {hashtags}",
+            "GraphQL vs REST — my take {hashtags}",
+            "Microservices in Go {hashtags}",
         ],
     },
     "cars": {
         "tags": ["cars", "auto", "supercar", "tuning", "drift", "garage", "ev", "tesla"],
         "captions": [
-            "Tesla Model 3 — обзор после года {hashtags}",
-            "Новый седан BMW M5 на тесте {hashtags}",
-            "Восстановление классики 2105 {hashtags}",
-            "Электричка против ДВС — кто кого {hashtags}",
-            "Шиномонтаж на зиму {hashtags}",
-            "Porsche 911 на трек-дне {hashtags}",
-            "Дрифт на закрытом полигоне {hashtags}",
+            "Tesla Model 3 — one year review {hashtags}",
+            "Test drive: new BMW M5 {hashtags}",
+            "Restoring a vintage classic {hashtags}",
+            "EV vs ICE — which one wins {hashtags}",
+            "Switching to winter tires {hashtags}",
+            "Porsche 911 on track day {hashtags}",
+            "Drifting at the closed circuit {hashtags}",
         ],
     },
     "fashion": {
         "tags": ["fashion", "style", "ootd", "vintage", "streetwear", "minimal"],
         "captions": [
-            "Сегодняшний образ: оверсайз и кеды {hashtags}",
-            "Винтажная джинсовка из бабушкиного шкафа {hashtags}",
-            "Минимал в чёрно-белом {hashtags}",
+            "Today's fit: oversized and sneakers {hashtags}",
+            "Vintage denim jacket from grandma's closet {hashtags}",
+            "Minimal black and white {hashtags}",
             "Streetwear weekend look {hashtags}",
-            "Новые лоферы — мечта {hashtags}",
+            "New loafers — obsessed {hashtags}",
         ],
     },
     "art": {
         "tags": ["art", "painting", "sketch", "watercolor", "design", "illustration"],
         "captions": [
-            "Эскиз карандашом этим утром {hashtags}",
-            "Акварель в любимой кофейне {hashtags}",
-            "Цифровая иллюстрация — процесс {hashtags}",
-            "Портрет маслом в галерее {hashtags}",
+            "Quick pencil sketch this morning {hashtags}",
+            "Watercolor at my favorite cafe {hashtags}",
+            "Digital illustration in progress {hashtags}",
+            "Oil portrait at the gallery {hashtags}",
         ],
     },
 }
@@ -239,16 +249,15 @@ THEMES = {
 # =====================================================================
 
 def avatar_url(username: str) -> str:
-    """DiceBear — детерминированный SVG-аватар по username."""
-    return f"https://api.dicebear.com/7.x/avataaars/svg?seed={username}"
+    """Pravatar — deterministic real photo avatars by seed string.
+
+    Looks like real people instead of DiceBear cartoons.
+    """
+    return f"https://i.pravatar.cc/300?u={username}"
 
 
 def post_photo_url(theme: str, seed: str | int) -> str:
-    """Picsum — стабильный публичный сервис, уникальная картинка по seed.
-
-    Тематичность — через хештеги в caption и embeddings. Picsum просто гарантирует
-    уникальное привлекательное фото без 503.
-    """
+    """Picsum — stable public service, unique image by seed."""
     return f"https://picsum.photos/seed/{theme}-{seed}/600/600"
 
 
@@ -257,10 +266,7 @@ def story_photo_url(theme: str, seed: str | int) -> str:
 
 
 def reel_video_url(seed: str | int) -> str:
-    """Mixkit публичные стоковые видео — реальные сцены людей/природы/города.
-
-    Ссылки на 360p версии — лёгкие и быстрые. CORS открыт.
-    """
+    """Mixkit public stock videos — real life clips, not cartoons."""
     pool = [
         "https://assets.mixkit.co/videos/4787/4787-360.mp4",
         "https://assets.mixkit.co/videos/2098/2098-360.mp4",
@@ -318,7 +324,7 @@ def create_users(db, scale, fake: Faker) -> dict[str, User]:
         full_name="Site Admin",
         role=RoleEnum.admin,
         is_verified=True,
-        bio="Главный админ. Веду расследования и баню спам.",
+        bio="Main admin. Investigating reports and banning spam.",
         avatar_url=avatar_url("admin"),
     )
     db.add(admin)
@@ -330,18 +336,17 @@ def create_users(db, scale, fake: Faker) -> dict[str, User]:
         email="user@instaclone.local",
         hashed_password=hash_password(PASSWORD),
         full_name="Demo User",
-        bio="Люблю кофе, бег и путешествия",
+        bio="Coffee, running and travel. Ping me!",
         avatar_url=avatar_url("user"),
     )
     db.add(demo)
     by_username["user"] = demo
 
-    # Themed users via Faker
+    # Themed users via Faker (English only)
     used = {"admin", "user"}
     for theme_name in THEMES.keys():
         for _ in range(scale["users_per_theme"]):
             for _attempt in range(8):
-                # username из faker, но без точек/спецсимволов
                 base = fake.user_name().lower().replace(".", "_")[:24]
                 if base not in used and len(base) >= 3:
                     used.add(base)
@@ -351,7 +356,7 @@ def create_users(db, scale, fake: Faker) -> dict[str, User]:
                 used.add(base)
 
             full_name = fake.name()
-            bio = fake.text(max_nb_chars=120).replace("\n", " ")[:200]
+            bio = fake.sentence(nb_words=12).strip()[:200]
             verified = random.random() < 0.05
             private = random.random() < 0.08
 
@@ -368,7 +373,6 @@ def create_users(db, scale, fake: Faker) -> dict[str, User]:
             )
             db.add(u)
             by_username[base] = u
-            # привязываем тему к юзеру через атрибут (нам нужно для постов)
             u._theme = theme_name  # type: ignore[attr-defined]
 
     db.commit()
@@ -382,8 +386,6 @@ def create_posts(db, users: dict[str, User], scale, fake: Faker) -> list[Post]:
     print("\n>>> Creating posts…")
     posts: list[Post] = []
     seed_counter = 0
-
-    # Для скорости: будем накапливать batch и flush через каждые 200 постов
     flush_every = 200
 
     themed_users = [u for u in users.values() if hasattr(u, "_theme")]
@@ -391,7 +393,7 @@ def create_posts(db, users: dict[str, User], scale, fake: Faker) -> list[Post]:
     for u in themed_users:
         theme = u._theme  # type: ignore[attr-defined]
         n_posts = random.randint(*scale["posts_per_user"])
-        # Power-law: 5% юзеров — топ-блогеры с большим количеством
+        # Power-law: 5% top bloggers
         if random.random() < 0.05:
             n_posts = int(n_posts * random.uniform(2.0, 4.0))
 
@@ -411,9 +413,8 @@ def create_posts(db, users: dict[str, User], scale, fake: Faker) -> list[Post]:
                 updated_at=created,
             )
             db.add(p)
-            db.flush()  # нужно ID
+            db.flush()
 
-            # 1-3 кадра
             n_media = random.choices([1, 2, 3], weights=[70, 20, 10])[0]
             for j in range(n_media):
                 db.add(
@@ -425,7 +426,6 @@ def create_posts(db, users: dict[str, User], scale, fake: Faker) -> list[Post]:
                     )
                 )
 
-            # Hashtags + embedding
             attached_tags = extract_hashtags(caption)
             for t in attached_tags:
                 tag = db.query(Hashtag).filter(Hashtag.name == t).first()
@@ -461,7 +461,6 @@ def create_follows(db, users: dict[str, User], scale):
         created_pairs.add((a, b))
         return True
 
-    # Demo user подписан на coffee/travel/fitness юзеров (для рекомендаций)
     demo_targets_themes = {"coffee", "travel", "fitness"}
     demo_count = 0
     for u in all_users:
@@ -475,14 +474,12 @@ def create_follows(db, users: dict[str, User], scale):
             if add(demo.id, u.id):
                 demo_count += 1
 
-    # Случайные подписки между всеми остальными — степенной граф
     target_extra = max(80, len(all_users) * 6)
     extra = 0
     attempts = 0
     while extra < target_extra and attempts < target_extra * 5:
         attempts += 1
         a, b = random.sample(all_users, 2)
-        # Внутри одной темы вероятность выше
         same_theme = (
             getattr(a, "_theme", None) and getattr(a, "_theme", None) == getattr(b, "_theme", None)
         )
@@ -499,7 +496,6 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
     demo = users["user"]
     all_users = list(users.values())
 
-    # ---- Тематические коллекции постов ----
     posts_by_theme: dict[str, list[Post]] = {t: [] for t in THEMES}
     user_theme = {u.id: getattr(u, "_theme", None) for u in users.values()}
     for p in posts:
@@ -507,8 +503,7 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
         if t:
             posts_by_theme.setdefault(t, []).append(p)
 
-    # Track pairs to avoid uniqueness conflicts
-    like_pairs: set[tuple[int, int]] = set()  # (user_id, post_id)
+    like_pairs: set[tuple[int, int]] = set()
 
     def add_like(user_id: int, post_id: int) -> bool:
         if (user_id, post_id) in like_pairs:
@@ -517,7 +512,6 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
         db.add(Like(user_id=user_id, target_id=post_id, target_type=TargetType.post))
         return True
 
-    # ---- Demo user активно лайкает кофе/путешествия/фитнес ----
     coffee_n, travel_n, fitness_n = scale["user_focused_likes"]
     user_likes_count = 0
 
@@ -534,19 +528,23 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
     like_some("travel", travel_n)
     like_some("fitness", fitness_n)
 
-    # demo сохраняет 6 постов
     save_pool = (posts_by_theme.get("coffee", []) + posts_by_theme.get("travel", []))[:50]
     for p in random.sample(save_pool, min(len(save_pool), 6)):
         if p.user_id != demo.id:
             db.add(Save(user_id=demo.id, post_id=p.id))
 
-    # demo комментит 3 поста
     coffee_pool = posts_by_theme.get("coffee", []) or posts
-    for p in random.sample(coffee_pool, min(3, len(coffee_pool))):
+    demo_comments = [
+        "Looks delicious!",
+        "Adding this place to my list ☕",
+        "Need to try this brew",
+        "Coffee perfection",
+        "Saving for the weekend",
+    ]
+    for p in random.sample(coffee_pool, min(5, len(coffee_pool))):
         if p.user_id != demo.id:
-            db.add(Comment(user_id=demo.id, post_id=p.id, text="Вкусно выглядит!"))
+            db.add(Comment(user_id=demo.id, post_id=p.id, text=random.choice(demo_comments)))
 
-    # demo посмотрел food
     food_pool = posts_by_theme.get("food", [])
     rv_pairs: set[tuple[int, int]] = set()
     for p in random.sample(food_pool, min(len(food_pool), 25)):
@@ -557,7 +555,6 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
         db.add(RecentView(user_id=demo.id, post_id=p.id))
     db.commit()
 
-    # ---- Шумные лайки между всеми ----
     extra_likes = 0
     user_idx = 0
     for u in all_users:
@@ -581,20 +578,35 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
             if add_like(u.id, p.id):
                 extra_likes += 1
 
-        # commit раз в 50 юзеров
         if user_idx % 50 == 0:
             db.commit()
             print(f"  …{extra_likes} likes (after {user_idx} users)")
 
     db.commit()
 
-    # ---- Комментарии ----
     comment_texts = [
-        "Огонь!", "Вау, очень круто", "Поделись, где это?", "Сохраняю себе",
-        "Сделаю по такому же рецепту", "Топ контент!", "🔥🔥🔥", "Класс",
-        "Очень атмосферно", "Шикарный кадр", "Хочу попробовать", "Любимая тема",
-        "Подскажи место?", "Это потрясающе", "Спасибо за вдохновение",
-        "Продолжай в том же духе!", "Отлично 👏", "Ну ничего ж себе",
+        "Fire!", "Wow, so cool", "Where is this?", "Saving this for later",
+        "I'll try this recipe", "Top content!", "🔥🔥🔥", "Awesome",
+        "Such a vibe", "Stunning shot", "Want to try this", "My favorite topic",
+        "Drop the location?", "This is amazing", "Thanks for the inspiration",
+        "Keep it up!", "Beautiful 👏", "Unbelievable",
+        "Mood", "Need this in my life",
+        "This made my day", "Obsessed with this", "Goals 🙌",
+        "Where did you get that?", "Recipe please!", "Adding to my bucket list",
+        "Living for this", "Pure aesthetic", "I'm here for it",
+        "How do you do this?", "10/10", "Insane shot",
+        "Saved 📌", "On another level", "Pure art",
+        "Tag me next time 😂", "Stop, this is too good",
+        "I needed this today", "Iconic 🌟", "Whoa",
+        "Same energy", "Take me there", "Looks unreal",
+        "I could stare at this all day", "Can't get enough",
+        "Drop the playlist 🎧", "Sending this to a friend",
+        "This hits different", "Underrated post",
+        "More of this please", "Big mood",
+        "Gorgeous lighting", "What camera?", "Tutorial when?",
+        "Adding to my saved 💾", "Dropped a like and a save",
+        "Need details on this", "Inspirational ✨",
+        "How is this real?", "Bro… 👏👏", "Actually stopped scrolling",
     ]
     comments_total = 0
     target = scale["comments_total"]
@@ -625,14 +637,14 @@ def create_interactions(db, users: dict[str, User], posts: list[Post], scale):
 def create_collection_seed(db, users: dict[str, User]):
     print("\n>>> Saved collection for demo user…")
     demo = users["user"]
-    coll = Collection(user_id=demo.id, name="Любимое")
+    coll = Collection(user_id=demo.id, name="Favorites")
     db.add(coll)
     db.flush()
     saves = db.query(Save).filter(Save.user_id == demo.id).limit(4).all()
     for s in saves:
         s.collection_id = coll.id
     db.commit()
-    print(f"  collection 'Любимое' with {len(saves)} saves")
+    print(f"  collection 'Favorites' with {len(saves)} saves")
 
 
 def create_stories(db, users: dict[str, User], scale):
@@ -641,6 +653,8 @@ def create_stories(db, users: dict[str, User], scale):
     n_target = scale["stories_total"]
     n_authors = min(len(candidates), n_target // 2 + 1)
     authors = random.sample(candidates, n_authors)
+
+    captions_pool = [None, None, "vibes", "good day", "morning", "✨", "today", "BTS", None]
 
     n = 0
     for u in authors:
@@ -656,7 +670,7 @@ def create_stories(db, users: dict[str, User], scale):
                 user_id=u.id,
                 media_url=story_photo_url(theme, f"story-{u.id}-{n}"),
                 type=MediaType.image,
-                caption=random.choice([None, None, "vibes", "good day", "morning", "✨"]),
+                caption=random.choice(captions_pool),
                 audience=audience,
                 created_at=_now_minus(random.uniform(0.01, 0.9)),
                 expires_at=datetime.now(timezone.utc) + timedelta(hours=random.uniform(1, 23)),
@@ -689,6 +703,17 @@ def create_reels(db, users: dict[str, User], scale):
         audios.append(a)
     db.flush()
 
+    reel_captions = [
+        "30 seconds of my morning ☕",
+        "Workout of the day #fitness",
+        "Mini-vlog #travel",
+        "Quick recipe #food",
+        "BTS my morning",
+        "Sunday vibes",
+        "POV: Monday morning",
+        "Try this trick",
+    ]
+
     candidates = [u for u in users.values() if u.username not in ("admin", "user")]
     n_target = scale["reels_total"]
     n_authors = min(len(candidates), n_target)
@@ -706,13 +731,7 @@ def create_reels(db, users: dict[str, User], scale):
                 user_id=u.id,
                 video_url=reel_video_url(f"{u.id}-{n}"),
                 cover_url=reel_cover_url(f"{u.id}-{n}"),
-                caption=random.choice([
-                    "30 секунд про утро ☕",
-                    "Тренировка дня #fitness",
-                    "Mini-vlog #travel",
-                    "Quick recipe #food",
-                    "BTS my morning",
-                ]),
+                caption=random.choice(reel_captions),
                 audio_id=random.choice(audios).id,
                 duration=random.randint(15, 60),
                 views_count=random.randint(50, 50_000),
@@ -729,7 +748,6 @@ def create_chats(db, users: dict[str, User], scale):
     demo = users["user"]
     all_users = [u for u in users.values() if u.username not in ("admin", "user")]
 
-    # Mutual followers только
     mutual = []
     for u in all_users:
         f1 = (
@@ -757,14 +775,14 @@ def create_chats(db, users: dict[str, User], scale):
     chosen = random.sample(mutual, chats_target) if mutual else []
 
     sample_dialogue = [
-        "Привет!",
-        "Привет, как дела?",
-        "Норм, кидаю фотку",
-        "Класс!",
-        "Ты сегодня свободна вечером?",
-        "Можно встретиться в кофейне в центре",
-        "Договорились, в 7?",
-        "Да, до встречи 👋",
+        "Hey!",
+        "Hi, how's it going?",
+        "Pretty good, sending you a pic",
+        "Awesome!",
+        "Are you free this evening?",
+        "Wanna meet at the cafe downtown?",
+        "Sounds good — 7?",
+        "Yes, see you 👋",
     ]
 
     msg_count = 0
@@ -790,7 +808,6 @@ def create_chats(db, users: dict[str, User], scale):
             msg_count += 1
         chat.last_message_at = datetime.now(timezone.utc)
 
-    # Один групповой чат
     if len(chosen) >= 2:
         members = chosen[:3]
         g = Chat(type=ChatType.group, name="Friends", owner_id=demo.id)
@@ -800,9 +817,9 @@ def create_chats(db, users: dict[str, User], scale):
         for m in members:
             db.add(ChatParticipant(chat_id=g.id, user_id=m.id, role=ChatRole.member))
         for sender_id, text in [
-            (demo.id, "Создал группу"),
-            (members[0].id, "Огонь!"),
-            (members[1].id, "Привет всем 👋"),
+            (demo.id, "Created the group"),
+            (members[0].id, "Fire!"),
+            (members[1].id, "Hey everyone 👋"),
         ]:
             db.add(
                 Message(
@@ -876,12 +893,12 @@ def recompute_counters(db):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--reset", action="store_true", help="удалить БД и накатить миграции")
+    parser.add_argument("--reset", action="store_true", help="drop DB and apply migrations")
     parser.add_argument(
         "--scale",
         choices=list(SCALES.keys()),
         default="medium",
-        help="объём данных",
+        help="data volume",
     )
     parser.add_argument("--seed", type=int, default=42, help="random seed")
     args = parser.parse_args()
@@ -895,12 +912,12 @@ def main():
     db = SessionLocal()
     try:
         if db.query(User).filter(User.username == "user").first():
-            print("\n⚠️  user уже существует — пропускаю seed.")
-            print("   Чтобы пересеять, запусти с --reset")
+            print("\n⚠️  user already exists — skipping seed.")
+            print("   To re-seed, run with --reset")
             return
 
         random.seed(args.seed)
-        fake = Faker(["ru_RU", "en_US"])
+        fake = Faker(["en_US"])
         Faker.seed(args.seed)
 
         scale = SCALES[args.scale]
@@ -924,7 +941,7 @@ def main():
         print(f"User:   username = user    password = {PASSWORD}")
         print(f"Scale:  {args.scale}  ({scale['users_per_theme']} users per theme)")
         print()
-        print("Запуск сервера:")
+        print("Run server:")
         print("  uvicorn main:app --reload")
         print()
         print("Frontend:")

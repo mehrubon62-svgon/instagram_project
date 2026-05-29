@@ -19,8 +19,8 @@ export default function FeedPage() {
   const fetcher = useCallback(
     async ({ skip, limit }: { skip: number; limit: number }) => {
       if (tab === "foryou") {
-        // Recommendations отдаёт ScoredPost — берём только post
-        if (skip > 0) return []; // у /recommendations/posts пагинации нет — один батч
+        // Recommendations returns ScoredPost — extract the post
+        if (skip > 0) return []; // /recommendations/posts has no pagination — single batch
         const r = await recommendedPosts(limit * 3);
         return r.items.map((s) => s.post);
       }

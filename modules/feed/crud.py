@@ -12,7 +12,7 @@ def _following_ids_select(user_id: int):
 
 
 def get_feed(db: Session, user_id: int, limit: int = 20, offset: int = 0):
-    """Лента: посты пользователя и тех, на кого он подписан (accepted)."""
+    """Feed: posts from the user and from people they follow (accepted)."""
     following_ids = _following_ids_select(user_id)
 
     q = (
@@ -34,7 +34,7 @@ def get_feed(db: Session, user_id: int, limit: int = 20, offset: int = 0):
 
 
 def get_explore(db: Session, user_id: int, limit: int = 20, offset: int = 0):
-    """Explore: новые посты от публичных аккаунтов, исключая свои и тех, на кого подписан."""
+    """Explore: fresh posts from public accounts, excluding your own and accounts you already follow."""
     following_ids = _following_ids_select(user_id)
 
     q = (

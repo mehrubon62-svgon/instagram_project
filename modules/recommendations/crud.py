@@ -1,6 +1,6 @@
-"""Скоринг и кандидаты для рекомендаций.
+"""Scoring and candidate generation for recommendations.
 
-Используем формулу:
+Formula used:
     score(post) = w_pop * popularity
                 + w_fresh * freshness_decay
                 + w_tag  * tag_overlap
@@ -8,7 +8,7 @@
                 - w_seen * already_seen_penalty
                 + w_follow_boost * is_followed_author
 
-См. README модуля или /recommendations/posts/{id}/why для разбора.
+See the module README or /recommendations/posts/{id}/why for a per-post breakdown.
 """
 from __future__ import annotations
 
@@ -38,11 +38,11 @@ from modules.ml.embeddings import deserialize, cosine_similarity
 from modules.ml.cache import profile_cache, user_vector_cache
 
 
-# ===== Веса формулы =====
+# ===== Formula weights =====
 W_POP = 1.0
 W_FRESH = 1.0
 W_TAG = 0.6
-W_EMB = 3.0  # cosine лежит в [-1, 1], поэтому даём ему повышенный вес
+W_EMB = 3.0  # cosine is in [-1, 1], so we give it a higher weight
 W_SEEN_PENALTY = 100.0
 W_FOLLOW_BOOST = 2.0
 
@@ -60,15 +60,15 @@ def _hours_old(post: Post) -> float:
     return max(0.0, (_utcnow() - created).total_seconds() / 3600)
 
 
-# ---- 1. Профиль интересов юзера ----
+# ---- 1. User interest profile ----
 
 def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) -> Counter:
     """
-    Берём последние посты, с которыми юзер взаимодействовал (лайк / сейв / коммент / просмотр),
-    собираем все их хештеги в счётчик.
+    Take the most recent posts the user has interacted with (like / save / comment / view),
+    and aggregate all their hashtags into a Counter.
 
-    Это и есть "профиль интересов" — словарь {тег: вес}.
-    Кешируется в памяти на 5 минут.
+    That's the "interest profile" — a {tag: weight} dictionary.
+    Cached in memory for 5 minutes.
     """
     cached = profile_cache.get(user_id)
     if cached is not None:
@@ -76,7 +76,7 @@ def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) ->
 
     interaction_post_ids: list[int] = []
 
-    # Лайки на посты
+    # Likes on posts
     like_post_ids = (
         db.query(Like.target_id)
         .filter(Like.user_id == user_id, Like.target_type == TargetType.post)
@@ -86,7 +86,7 @@ def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) ->
     )
     interaction_post_ids.extend(pid for (pid,) in like_post_ids)
 
-    # Сохранения (важнее — даём двойной вес, добавляя дважды)
+    # Saves (more important — count them twice for double weight)
     save_post_ids = (
         db.query(Save.post_id)
         .filter(Save.user_id == user_id)
@@ -98,7 +98,7 @@ def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) ->
         interaction_post_ids.append(pid)
         interaction_post_ids.append(pid)
 
-    # Комменты
+    # Comments
     comment_post_ids = (
         db.query(Comment.post_id)
         .filter(Comment.user_id == user_id)
@@ -108,7 +108,7 @@ def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) ->
     )
     interaction_post_ids.extend(pid for (pid,) in comment_post_ids)
 
-    # Недавние просмотры — слабый сигнал, считаем "половинкой"
+    # Recent views — weak signal, count every other one (~half weight)
     view_post_ids = (
         db.query(RecentView.post_id)
         .filter(RecentView.user_id == user_id)
@@ -116,7 +116,7 @@ def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) ->
         .limit(history_size)
         .all()
     )
-    # каждый второй
+    # every second
     interaction_post_ids.extend([pid for (pid,) in view_post_ids[::2]])
 
     if not interaction_post_ids:
@@ -133,7 +133,7 @@ def build_user_tag_profile(db: Session, user_id: int, history_size: int = 50) ->
     return profile
 
 
-# ---- 2. Кандидаты ----
+# ---- 2. Candidates ----
 
 def fetch_candidates(
     db: Session,
@@ -142,12 +142,12 @@ def fetch_candidates(
     limit: int = 500,
 ) -> list[Post]:
     """
-    Берём публичные не-архивные посты за последние N дней,
-    исключая свои и заблокированных.
+    Take public, non-archived posts from the last N days,
+    excluding the user's own posts and any blocked users.
     """
     cutoff = _utcnow() - timedelta(days=days)
 
-    # ID заблокированных в обе стороны
+    # Blocked user IDs (both directions)
     blocked_pairs = db.query(Block).filter(
         or_(Block.blocker_id == user_id, Block.blocked_id == user_id)
     ).all()
@@ -177,7 +177,7 @@ def fetch_candidates(
     )
 
 
-# ---- 3. Слагаемые скора ----
+# ---- 3. Score components ----
 
 def popularity_score(db: Session, post_id: int) -> tuple[float, dict]:
     likes = (
@@ -194,7 +194,7 @@ def popularity_score(db: Session, post_id: int) -> tuple[float, dict]:
 
 
 def freshness_score(post: Post) -> float:
-    # Экспоненциальное затухание: половина веса каждые 24 часа
+    # Exponential decay: half-weight every 24 hours
     return math.exp(-_hours_old(post) / 24.0)
 
 
@@ -233,8 +233,8 @@ def is_followed_author(db: Session, user_id: int, author_id: int) -> bool:
 
 def build_user_vector(db: Session, user_id: int, history_size: int = 30) -> np.ndarray | None:
     """
-    Профиль юзера в embedding-пространстве: средний (нормированный) вектор
-    его последних лайков и сохранений. Кешируем на 5 минут.
+    User's profile in embedding space: the average (normalized) vector
+    of their recent likes and saves. Cached for 5 minutes.
     """
     cached = user_vector_cache.get(user_id)
     if cached is not None:
@@ -290,7 +290,7 @@ def embedding_score(post: Post, user_vec: np.ndarray | None) -> float:
     return cosine_similarity(user_vec, post_vec)
 
 
-# ---- 4. Финальный скор ----
+# ---- 4. Final score ----
 
 def score_post(
     db: Session,
@@ -300,10 +300,10 @@ def score_post(
     user_vec: np.ndarray | None = None,
     jitter: float = 0.0,
 ) -> tuple[float, list[str]]:
-    """Возвращает (score, reasons) — где reasons это короткие текстовые объяснения.
+    """Returns (score, reasons), where reasons is a list of short human-readable explanations.
 
-    jitter > 0 добавляет случайный шум к score, чтобы повторные запросы
-    выдавали слегка разный порядок (For You feed shuffle).
+    jitter > 0 adds random noise to the score so that repeated requests
+    return a slightly different ordering (For You feed shuffle).
     """
     pop, pop_stats = popularity_score(db, post.id)
     fresh = freshness_score(post)
@@ -328,25 +328,25 @@ def score_post(
     reasons: list[str] = []
     if matched_tags:
         top = ", ".join(f"#{t}" for t in matched_tags[:3])
-        reasons.append(f"Совпадает с твоими интересами: {top}")
+        reasons.append(f"Matches your interests: {top}")
     if emb_sim > 0.3:
-        reasons.append(f"Семантически близко к тому, что тебе нравится (sim={emb_sim:.2f})")
+        reasons.append(f"Semantically close to what you like (sim={emb_sim:.2f})")
     if followed:
-        reasons.append("Ты подписан на автора")
+        reasons.append("You follow the author")
     if pop_stats["likes"] >= 10 or pop_stats["saves"] >= 3:
-        reasons.append(f"Популярно: {pop_stats['likes']} лайков, {pop_stats['saves']} сохранений")
+        reasons.append(f"Popular: {pop_stats['likes']} likes, {pop_stats['saves']} saves")
     if fresh > 0.5:
-        reasons.append("Свежий пост")
+        reasons.append("Fresh post")
     if already_seen:
-        reasons.append("Ты уже видел этот пост — понижено")
+        reasons.append("You've already seen this post — ranked lower")
 
     return score, reasons
 
 
-# ---- 5. Re-ranking: разнообразие ----
+# ---- 5. Re-ranking: diversity ----
 
 def diversify(scored: list[tuple[Post, float, list[str]]], max_per_author: int = 2):
-    """Не больше N постов подряд от одного автора."""
+    """No more than N posts in a row from the same author."""
     seen: dict[int, int] = {}
     out: list[tuple[Post, float, list[str]]] = []
     for post, score, reasons in scored:
@@ -357,21 +357,21 @@ def diversify(scored: list[tuple[Post, float, list[str]]], max_per_author: int =
     return out
 
 
-# ===== Похожие посты =====
+# ===== Similar posts =====
 
 def find_similar_posts(
     db: Session, user_id: int, seed_post: Post, limit: int = 20
 ) -> list[tuple[Post, float, list[str]]]:
     """
-    Похожие посты по трём сигналам:
-    1) Co-occurrence через лайки
-    2) Совпадение хештегов
-    3) Близость в embedding-пространстве
+    Similar posts via three signals:
+    1) Co-occurrence through likes
+    2) Hashtag overlap
+    3) Closeness in embedding space
     """
     seed_tags = {ph.hashtag.name for ph in seed_post.hashtags}
     seed_vec = deserialize(seed_post.embedding, seed_post.embedding_dim)
 
-    # Кандидаты по тегам
+    # Tag-based candidates
     if seed_tags:
         tag_candidates = (
             db.query(Post)
@@ -394,7 +394,7 @@ def find_similar_posts(
     else:
         tag_candidates = []
 
-    # Кандидаты по со-лайкам: юзеры, лайкнувшие seed, и что ещё они лайкали
+    # Co-likes candidates: users who liked the seed, and what else they liked
     seed_likers = (
         db.query(Like.user_id)
         .filter(Like.target_type == TargetType.post, Like.target_id == seed_post.id)
@@ -418,7 +418,7 @@ def find_similar_posts(
         )
         co_likes_map = Counter({pid: cnt for pid, cnt in rows})
 
-    # Объединяем
+    # Merge
     candidate_ids = {p.id for p in tag_candidates} | set(co_likes_map.keys())
     if not candidate_ids:
         return []
@@ -444,7 +444,7 @@ def find_similar_posts(
 
     scored: list[tuple[Post, float, list[str]]] = []
     for pid, p in posts_map.items():
-        # Доп. множители за пересечение тегов и со-лайки
+        # Extra multipliers for tag overlap and co-likes
         post_tags = {ph.hashtag.name for ph in p.hashtags}
         tag_overlap = len(post_tags & seed_tags)
         co_likes = co_likes_map.get(pid, 0)
@@ -452,7 +452,7 @@ def find_similar_posts(
         base, reasons = score_post(db, user_id, p, profile, user_vec)
         bonus = 1.5 * tag_overlap + 1.2 * math.log1p(co_likes)
 
-        # Bonus за близость к seed-посту
+        # Bonus for closeness to the seed post
         seed_sim = 0.0
         if seed_vec is not None and p.embedding is not None and p.embedding_dim:
             p_vec = deserialize(p.embedding, p.embedding_dim)
@@ -460,35 +460,35 @@ def find_similar_posts(
                 seed_sim = cosine_similarity(seed_vec, p_vec)
                 bonus += 2.5 * seed_sim
                 if seed_sim > 0.4:
-                    reasons.append(f"Семантически близко к исходному (sim={seed_sim:.2f})")
+                    reasons.append(f"Semantically close to the source (sim={seed_sim:.2f})")
 
         final = base + bonus
 
         if tag_overlap:
-            reasons.append(f"Общие теги с исходным: {tag_overlap}")
+            reasons.append(f"Shares {tag_overlap} tag(s) with the source")
         if co_likes:
-            reasons.append(f"Лайкнули вместе с этим: {co_likes} человек")
+            reasons.append(f"Liked together with this by {co_likes} people")
         scored.append((p, final, reasons))
 
     scored.sort(key=lambda x: x[1], reverse=True)
     return scored[:limit]
 
 
-# ===== Рекомендации пользователей =====
+# ===== User recommendations =====
 
 def recommend_users(
     db: Session, user_id: int, limit: int = 20
 ) -> list[tuple[User, float, int, list[str], list[str]]]:
     """
-    Возвращает [(user, score, mutual_count, common_tags, reasons)]
+    Returns [(user, score, mutual_count, common_tags, reasons)]
 
-    Источники кандидатов:
-    1) Friends-of-friends: кого фолловят те, на кого подписан ты
-    2) Авторы постов, с тегами совпадающими с твоим профилем
+    Candidate sources:
+    1) Friends-of-friends: who is followed by people you follow
+    2) Authors of posts whose tags overlap with your interest profile
     """
     profile = build_user_tag_profile(db, user_id)
 
-    # Уже подписан + сам + заблокированные → исключаем
+    # Already followed + self + blocked → exclude
     my_following = {
         fid
         for (fid,) in db.query(Follow.following_id)
@@ -503,7 +503,7 @@ def recommend_users(
         excluded.add(b.blocker_id)
         excluded.add(b.blocked_id)
 
-    # FoF: считаем сколько моих подписок фолловят данного юзера
+    # FoF: count how many of my follows also follow this user
     fof_rows = (
         db.query(Follow.following_id, func.count(Follow.id))
         .filter(
@@ -515,7 +515,7 @@ def recommend_users(
     )
     fof_map: dict[int, int] = {uid: cnt for uid, cnt in fof_rows if uid not in excluded}
 
-    # Авторы постов с пересечением тегов
+    # Authors of posts whose tags overlap with my profile
     interest_authors_map: dict[int, int] = {}
     if profile:
         rows = (
@@ -529,7 +529,7 @@ def recommend_users(
             )
             .all()
         )
-        # сумма весов профиля по тегам автора
+        # sum of profile weights over the author's tags
         for uid, tag in rows:
             interest_authors_map[uid] = interest_authors_map.get(uid, 0) + profile.get(tag, 0)
 
@@ -552,7 +552,7 @@ def recommend_users(
         interests = interest_authors_map.get(u.id, 0)
         score = 1.5 * math.log1p(mutual) + 0.4 * interests + (1.0 if u.is_verified else 0.0)
 
-        # Какие теги общие
+        # Which tags are shared
         common_tags_rows = (
             db.query(Hashtag.name, func.count(PostHashtag.id))
             .join(PostHashtag, PostHashtag.hashtag_id == Hashtag.id)
@@ -570,11 +570,11 @@ def recommend_users(
 
         reasons = []
         if mutual:
-            reasons.append(f"{mutual} ваших подписок фолловят его")
+            reasons.append(f"Followed by {mutual} of the people you follow")
         if common:
-            reasons.append(f"Общие интересы: {', '.join('#' + t for t in common)}")
+            reasons.append(f"Shared interests: {', '.join('#' + t for t in common)}")
         if u.is_verified:
-            reasons.append("Верифицированный аккаунт")
+            reasons.append("Verified account")
 
         out.append((u, score, mutual, common, reasons))
 

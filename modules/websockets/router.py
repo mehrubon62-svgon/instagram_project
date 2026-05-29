@@ -1,15 +1,15 @@
-"""Единый WS-эндпоинт /ws для realtime обмена.
+"""Single WebSocket endpoint /ws for realtime exchange.
 
-Подключение:
+Connection:
     ws://host/ws?token=<JWT>
 
-Входящие команды:
+Incoming events:
     {"event": "ping"}
     {"event": "message:send", "data": {"chat_id": 1, "text": "...", "media_url": null, "reply_to_id": null}}
     {"event": "chat:typing", "data": {"chat_id": 1, "is_typing": true}}
     {"event": "chat:read", "data": {"chat_id": 1}}
 
-Исходящие:
+Outgoing events:
     message:new, message:read, message:deleted, chat:typing, chat:updated,
     user:presence, notification:new, post:liked, post:commented,
     follow:new, follow:accepted, ping/pong
@@ -95,7 +95,7 @@ def _serialize_message(msg) -> dict:
 
 
 def _peer_user_ids(db: Session, user_id: int) -> list[int]:
-    """Все user_id, с которыми текущий юзер делит хоть один чат — для presence."""
+    """All user_ids that share at least one chat with the current user — for presence."""
     items, _ = list_user_chats(db, user_id, limit=1000)
     out: set[int] = set()
     for c in items:
@@ -128,7 +128,7 @@ async def _handle_message_send(ws: WebSocket, db: Session, user, data: dict) -> 
         await ws.send_json({"event": "error", "data": {"detail": "Chat not found"}})
         return
 
-    # Для direct — проверка взаимной подписки
+    # For direct chats — verify mutual follow
     if chat.type == ChatType.direct:
         peer_ids = [pid for pid in list_participant_ids(chat) if pid != user.id]
         if peer_ids and not are_mutual_followers(db, user.id, peer_ids[0]):
@@ -152,11 +152,11 @@ async def _handle_message_send(ws: WebSocket, db: Session, user, data: dict) -> 
 
     payload = _serialize_message(msg)
 
-    # отправителю — подтверждение
+    # ack the sender
     await ws.send_json({"event": "message:sent", "data": {"message": payload}})
     await push_chat_updated(user.id, chat.id)
 
-    # всем остальным участникам — push + notification
+    # everyone else in the chat — push + notification
     await _broadcast_message_to_chat(chat, payload, exclude_user_id=user.id)
 
     for pid in list_participant_ids(chat):

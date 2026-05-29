@@ -20,10 +20,10 @@ from modules.websockets.events import push_notification_for, push_post_commented
 from modules.mentions.crud import process_mentions
 
 
-# Действия над одним комментом
+# Operations on a single comment
 router = APIRouter(prefix="/comments", tags=["Comments"])
 
-# Вложенный — комментарии конкретного поста
+# Nested — comments of a specific post
 post_comments_router = APIRouter(prefix="/posts/{post_id}/comments", tags=["Comments"])
 
 

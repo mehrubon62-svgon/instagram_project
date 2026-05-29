@@ -43,9 +43,9 @@ router = APIRouter(prefix="/users", tags=["Users"])
 @router.post("/register", response_model=Token, status_code=201)
 def register(data: UserCreate, db: Session = Depends(get_db)):
     """
-    Регистрация нового пользователя.
-    Возвращает access + refresh токены сразу — можно копировать access_token
-    в Authorize в Swagger.
+    Register a new user.
+    Returns access + refresh tokens immediately — you can copy access_token
+    into the Authorize dialog in Swagger.
     """
     if get_user_by_username(db, data.username):
         raise HTTPException(status_code=400, detail="Username already taken")
@@ -72,7 +72,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 def login(data: UserLogin, db: Session = Depends(get_db)):
     user = get_user_by_username(db, data.username)
     if not user:
-        # позволим логиниться и по email
+        # also allow login by email
         user = get_user_by_email(db, data.username)
 
     if not user or not verify_password(data.password, user.hashed_password):

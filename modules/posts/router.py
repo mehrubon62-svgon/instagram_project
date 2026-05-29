@@ -30,7 +30,7 @@ import uuid
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
 
-# Вложенный — посты конкретного юзера
+# Nested — posts of a specific user
 user_posts_router = APIRouter(prefix="/users/{user_id}", tags=["Posts"])
 
 
@@ -59,7 +59,7 @@ def _serialize_post(db: Session, post, current_user_id: int) -> PostOut:
 
 
 def _can_view_post(db: Session, viewer: User, post) -> bool:
-    """Доступ к посту приватного аккаунта — только автор и подтверждённые подписчики."""
+    """Access to a private account's post — only the author and approved followers."""
     if post.user_id == viewer.id:
         return True
     if not post.author.is_private:
@@ -75,12 +75,12 @@ def create(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Создать пост.
+    Create a post.
 
-    media — это просто список URL-строк:
-        {"caption": "Кофе утром", "media": ["/img/1.jpg", "/img/2.jpg"]}
+    media is just a list of URL strings:
+        {"caption": "Morning coffee", "media": ["/img/1.jpg", "/img/2.jpg"]}
 
-    Или объекты, если нужны размеры/тип:
+    Or objects, if you need size/type info:
         {"media": [{"url": "/v.mp4", "type": "video"}]}
     """
     if not data.media:
@@ -103,7 +103,7 @@ def create(
 
 @router.post("/upload", response_model=PostOut, status_code=201)
 async def create_with_files(
-    files: list[UploadFile] = File(..., description="1-10 файлов"),
+    files: list[UploadFile] = File(..., description="1-10 files"),
     caption: str | None = Form(None),
     location: str | None = Form(None),
     comments_disabled: bool = Form(False),
@@ -112,9 +112,9 @@ async def create_with_files(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Создать пост с файлами одной командой. Загружает файлы и создаёт пост.
+    Create a post and upload files in one request. Uploads files and creates the post.
 
-    В Swagger выбираешь файлы и заполняешь caption — всё.
+    In Swagger you pick the files and fill in the caption — that's it.
     """
     if not files:
         raise HTTPException(status_code=400, detail="At least one file required")
@@ -252,7 +252,7 @@ def pin_post(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Закрепить пост в профиле. До 3 закреплённых одновременно."""
+    """Pin a post to your profile. Up to 3 pinned at a time."""
     post = get_post(db, post_id)
     if not post or post.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -298,7 +298,7 @@ def my_drafts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Свои черновики. Видно только автору."""
+    """Your draft posts. Only visible to the author."""
     from sqlalchemy.orm import selectinload
     from models import PostHashtag as _PH
 
@@ -326,7 +326,7 @@ def publish_draft(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Опубликовать черновик."""
+    """Publish a draft."""
     post = get_post(db, post_id)
     if not post or post.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -348,7 +348,7 @@ def repost(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Репостнуть чужой пост. Можно добавить свой quote-caption."""
+    """Repost someone else's post. You can add your own quote-caption."""
     original = get_post(db, post_id)
     if not original or original.is_archived or original.is_draft:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -377,7 +377,7 @@ def memories(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Свои посты ровно год / 2 / 3 года назад на текущую дату (±1 день)."""
+    """Your posts from exactly 1 / 2 / 3 years ago on the current date (±1 day)."""
     from datetime import datetime, timedelta, timezone
     from sqlalchemy import or_, and_
 
@@ -415,7 +415,7 @@ def list_user_reposts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Репосты конкретного юзера."""
+    """Reposts of a specific user."""
     from sqlalchemy.orm import selectinload
     from models import PostHashtag as _PH
 
@@ -449,3 +449,51 @@ def list_user_reposts(
         items=[_serialize_post(db, p, current_user.id) for p in items],
         total=total,
     )
+
+
+
+from pydantic import BaseModel as _PostBaseModel
+
+
+class ReplaceMediaIn(_PostBaseModel):
+    media: list[str]
+
+
+@router.put("/{post_id}/media", response_model=PostOut)
+def replace_media(
+    post_id: int,
+    data: ReplaceMediaIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Replace a post's media with new URLs."""
+    from models import Media as _Media
+
+    post = get_post(db, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    if post.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your post")
+    if not data.media:
+        raise HTTPException(status_code=400, detail="At least one media is required")
+    if len(data.media) > 10:
+        raise HTTPException(status_code=400, detail="Up to 10 media items")
+
+    # Remove old media
+    db.query(_Media).filter(_Media.post_id == post.id).delete()
+    # Add new media
+    for i, url in enumerate(data.media):
+        db.add(
+            _Media(
+                post_id=post.id,
+                url=url,
+                type="video"
+                if any(url.lower().endswith(ext) for ext in (".mp4", ".mov", ".webm"))
+                else "image",
+                order=i,
+            )
+        )
+    db.commit()
+
+    post = get_post(db, post.id)
+    return _serialize_post(db, post, current_user.id)

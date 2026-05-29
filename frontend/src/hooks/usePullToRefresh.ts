@@ -2,30 +2,30 @@ import { useEffect, useRef, useState } from "react";
 
 interface Args {
   onRefresh: () => Promise<void> | void;
-  /** Расстояние, после которого сработает refresh */
+  /** Distance after which refresh triggers */
   threshold?: number;
-  /** Максимальное смещение индикатора */
+  /** Maximum indicator offset */
   maxPull?: number;
-  /** Целевой контейнер. По умолчанию — window */
+  /** Target container. Defaults to window */
   scrollEl?: HTMLElement | Window | null;
 }
 
 interface State {
-  /** Текущее смещение индикатора в px (0 — спрятан) */
+  /** Current indicator offset in px (0 = hidden) */
   pull: number;
-  /** Идёт ли загрузка */
+  /** Whether a refresh is in progress */
   refreshing: boolean;
-  /** Готов ли отпустить (visual подсказка) */
+  /** Whether release would trigger a refresh (visual hint) */
   ready: boolean;
 }
 
 const TOUCH_OPTS: AddEventListenerOptions = { passive: false };
 
 /**
- * Pull-to-refresh жест для мобильных и desktop с зажатой левой кнопкой.
+ * Pull-to-refresh gesture for mobile and desktop (with the left mouse button held).
  *
- * Работает только когда контейнер уже на самом верху (scrollTop === 0).
- * Возвращает state и реф для контейнера, который должен иметь touch-events.
+ * Only active when the container is already at the very top (scrollTop === 0).
+ * Returns the state and a ref for the container, which must receive touch events.
  */
 export function usePullToRefresh({
   onRefresh,
@@ -66,13 +66,13 @@ export function usePullToRefresh({
       if (!pullingRef.current || startYRef.current == null) return;
       const dy = e.touches[0].clientY - startYRef.current;
       if (dy <= 0) {
-        // Пользователь начал скроллить вверх — выходим
+        // User started scrolling upward — bail out
         pullingRef.current = false;
         setPull(0);
         setReady(false);
         return;
       }
-      // Тормозим при подтягивании
+      // Apply drag resistance while pulling
       const damped = Math.min(maxPull, dy * 0.6);
       setPull(damped);
       setReady(damped >= threshold);
